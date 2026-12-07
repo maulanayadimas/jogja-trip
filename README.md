@@ -51,6 +51,7 @@ Konfigurasi ada di `config.js` (`supabaseUrl`, `supabaseAnonKey`, `tripId`). Jan
 - **jsPDF + AutoTable** (~450 KB) tidak lagi dimuat saat halaman dibuka — baru diunduh saat tombol **Unduh PDF** ditekan. Jika gagal, otomatis memakai dialog cetak.
 - Matriks jarak OSRM ditunda sampai browser idle; UI langsung tampil dengan estimasi, lalu diperbarui.
 - Backdrop blur dihapus, tile OSM memakai satu host + `updateWhenIdle`, dan preconnect dipasang untuk CDN/tile/OSRM.
+- Cache-busting: `styles.css` dan script lokal dimuat dengan `?v=<timestamp>` unik tiap load; `vercel.json` mengirim `Cache-Control: no-store`; request Supabase/OSRM/Photon memakai `cache: "no-store"`.
 
 ## Deploy ke Vercel
 

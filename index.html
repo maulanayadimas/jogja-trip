@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Cache-Control" content="no-store, max-age=0, must-revalidate">
   <meta name="color-scheme" content="light">
   <title>Jogja · 23–28 Desember 2026</title>
   <link rel="preconnect" href="https://unpkg.com" crossorigin>
@@ -10,7 +11,8 @@
   <link rel="preconnect" href="https://tile.openstreetmap.org">
   <link rel="preconnect" href="https://router.project-osrm.org">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" id="appStyles">
+  <script>document.getElementById("appStyles").href = "styles.css?v=" + Date.now().toString(36);</script>
 </head>
 <body>
   <header class="topbar">
@@ -184,8 +186,23 @@
   <div id="toast" class="toast" role="status" hidden></div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
-  <script src="config.js"></script>
-  <script src="data.js"></script>
-  <script src="app.js"></script>
+  <script>
+    (() => {
+      const v = Date.now().toString(36);
+      const sources = ["config.js", "data.js", "app.js"];
+      (async () => {
+        for (const src of sources) {
+          await new Promise((resolve, reject) => {
+            const s = document.createElement("script");
+            s.src = `${src}?v=${v}`;
+            s.async = false;
+            s.onload = resolve;
+            s.onerror = () => reject(new Error(`Gagal memuat ${src}`));
+            document.body.appendChild(s);
+          });
+        }
+      })().catch(err => console.error(err));
+    })();
+  </script>
 </body>
 </html>
