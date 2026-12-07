@@ -1,6 +1,7 @@
 const ALLOWED = /(^|\.)google\.com$|(^|\.)google\.co\.id$|(^|\.)goo\.gl$|^share\.google$/i;
 
-const UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36";
+const UA_BROWSER = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36";
+const UA_CURL = "curl/8.7.1";
 
 function allowed(url) {
   return url.protocol === "https:" && ALLOWED.test(url.hostname);
@@ -35,6 +36,32 @@ function extractCoords(finalUrl, html) {
   return [+m[1], +m[2]];
 }
 
+async function resolveChain(start, ua) {
+  let current = start;
+  for (let i = 0; i < 6; i++) {
+    const response = await fetch(current.href, {
+      redirect: "manual",
+      headers: {
+        "user-agent": ua,
+        "accept-language": "id-ID,id;q=0.9,en;q=0.8"
+      }
+    });
+
+    if (response.status >= 300 && response.status < 400) {
+      const location = response.headers.get("location");
+      if (!location) throw new Error("redirect without location");
+      const next = new URL(location, current);
+      if (!allowed(next)) throw new Error("redirect host not allowed");
+      current = next;
+      continue;
+    }
+
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    return { finalUrl: current.href, html: await response.text() };
+  }
+  throw new Error("too many redirects");
+}
+
 module.exports = async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store, max-age=0, must-revalidate");
   const raw = req.query.url;
@@ -44,12 +71,12 @@ module.exports = async function handler(req, res) {
     return;
   }
 
-  let current;
-  try { current = new URL(target); } catch {
+  let start;
+  try { start = new URL(target); } catch {
     res.status(400).json({ error: "invalid url" });
     return;
   }
-  if (!allowed(current)) {
+  if (!allowed(start)) {
     res.status(400).json({ error: "host not allowed" });
     return;
   }
@@ -67,23 +94,14 @@ module.exports = async function handler(req, res) {
         }
       });
 
-      if (response.status >= 300 && response.status < 400) {
-        const location = response.headers.get("location");
-        if (!location) throw new Error("redirect without location");
-        const next = new URL(location, current);
-        if (!allowed(next)) throw new Error("redirect host not allowed");
-        current = next;
-        continue;
-      }
-
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      finalUrl = current.href;
-      html = await response.text();
-      break;
+    // Google serves a JS shell to browser UAs for goo.gl Maps links; retry like curl.
+    const genericName = !name || /^(google maps|google search)$/i.test(name);
+    if (genericName && !coords && /(^|\.)goo\.gl$/i.test(start.hostname)) {
+      ({ finalUrl, html } = await resolveChain(start, UA_CURL));
+      name = extractName(finalUrl, html);
+      coords = extractCoords(finalUrl, html);
     }
 
-    const name = extractName(finalUrl, html);
-    const coords = extractCoords(finalUrl, html);
     res.status(200).json({
       url: finalUrl,
       name,
