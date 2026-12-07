@@ -82,17 +82,9 @@ module.exports = async function handler(req, res) {
   }
 
   try {
-    let finalUrl = current.href;
-    let html = "";
-    for (let i = 0; i < 6; i++) {
-      const response = await fetch(current.href, {
-        redirect: "manual",
-        headers: {
-          "user-agent": UA,
-          "accept-language": "id-ID,id;q=0.9,en;q=0.8",
-          "accept": "text/html,application/xhtml+xml"
-        }
-      });
+    let { finalUrl, html } = await resolveChain(start, UA_BROWSER);
+    let name = extractName(finalUrl, html);
+    let coords = extractCoords(finalUrl, html);
 
     // Google serves a JS shell to browser UAs for goo.gl Maps links; retry like curl.
     const genericName = !name || /^(google maps|google search)$/i.test(name);
