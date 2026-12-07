@@ -84,6 +84,90 @@
     "pictniq": [480, 1020]
   };
 
+  const TRANSPORT_MODES = {
+    motor: {
+      label: "Motor pribadi", perKm: 10000 / 45, daily: 0, parking: 2000,
+      capacity: 2, online: false, note: "Pertalite Rp10.000/L, ±45 km/L, 1 motor untuk 2 orang."
+    },
+    car: {
+      label: "Mobil pribadi", perKm: 10000 / 12, daily: 0, parking: 5000,
+      capacity: 4, online: false, note: "Pertalite Rp10.000/L, ±12 km/L, 1 mobil untuk 4 orang."
+    },
+    rental: {
+      label: "Sewa mobil lepas kunci", perKm: 10000 / 12, daily: 350000, parking: 5000,
+      capacity: 4, online: false, note: "±Rp350 rb/hari + BBM + parkir."
+    },
+    rental_driver: {
+      label: "Sewa mobil + driver", perKm: 0, daily: 600000, parking: 5000,
+      capacity: 4, online: false, note: "±Rp600 rb/hari; BBM biasanya termasuk."
+    },
+    ojek: {
+      label: "Ojek online", perKm: 2500, base: 8000, daily: 0, parking: 0,
+      capacity: 1, online: true, note: "±Rp2.500/km + biaya dasar; 1 motor per orang."
+    },
+    gocar: {
+      label: "Mobil online", perKm: 4500, base: 10000, daily: 0, parking: 0,
+      capacity: 4, online: true, note: "±Rp4.500/km + biaya dasar; 1 mobil untuk 4 orang."
+    }
+  };
+
+  const COST_DEFAULTS = {
+    budaya: { ticket: [10000, 50000], food: [0, 0] },
+    alam: { ticket: [5000, 30000], food: [0, 0] },
+    kuliner: { ticket: [0, 0], food: [30000, 75000] },
+    kopi: { ticket: [0, 0], food: [25000, 50000] },
+    belanja: { ticket: [0, 0], food: [0, 0] },
+    wellness: { ticket: [75000, 150000], food: [0, 0] },
+    olahraga: { ticket: [0, 0], food: [0, 0] },
+    lainnya: { ticket: [0, 30000], food: [0, 50000] }
+  };
+
+  // Estimasi Desember 2026, per orang.
+  const COST_OVERRIDES = {
+    prambanan: { ticket: [50000, 75000], food: [0, 0] },
+    "ratu-boko": { ticket: [40000, 50000], food: [0, 0] },
+    ullen: { ticket: [50000, 100000], food: [0, 0] },
+    "taman-sari": { ticket: [15000, 25000], food: [0, 0] },
+    keraton: { ticket: [15000, 20000], food: [0, 0] },
+    vredeburg: { ticket: [10000, 20000], food: [0, 0] },
+    sonobudoyo: { ticket: [10000, 15000], food: [0, 0] },
+    "taman-pintar": { ticket: [30000, 60000], food: [0, 0] },
+    "gembira-loka": { ticket: [70000, 85000], food: [0, 0] },
+    malioboro: { ticket: [0, 0], food: [0, 0] },
+    tugu: { ticket: [0, 0], food: [0, 0] },
+    "pasar-ngasem": { ticket: [0, 0], food: [10000, 30000] },
+    "alun-alun-kidul": { ticket: [0, 0], food: [10000, 30000] },
+    "rumah-yuni": { ticket: [0, 0], food: [0, 0] },
+    "ibarbo-park": { ticket: [30000, 85000], food: [0, 0] },
+    wonderville: { ticket: [30000, 60000], food: [0, 0] },
+    "oase-malioboro": { ticket: [0, 50000], food: [0, 0] },
+    "blue-butter": { ticket: [0, 0], food: [30000, 60000] },
+    stonehenge: { ticket: [20000, 30000], food: [0, 0] },
+    "titik-tentram": { ticket: [0, 0], food: [30000, 75000] },
+    "rolas-intimate": { ticket: [0, 0], food: [25000, 50000] },
+    "on-the-rock": { ticket: [40000, 40000], food: [50000, 150000] },
+    pictniq: { ticket: [30000, 50000], food: [0, 0] },
+    "tumpeng-menoreh": { ticket: [49000, 100000], food: [30000, 75000] },
+    "kebun-amarilis": { ticket: [20000, 30000], food: [0, 0] },
+    "teras-menoreh": { ticket: [0, 0], food: [30000, 75000] },
+    "pantai-glagah": { ticket: [5000, 10000], food: [0, 0] },
+    parangtritis: { ticket: [10000, 20000], food: [0, 0] },
+    pandansari: { ticket: [10000, 20000], food: [0, 0] },
+    "laguna-depok": { ticket: [0, 0], food: [50000, 150000] },
+    gesing: { ticket: [10000, 20000], food: [0, 0] },
+    makmur: { ticket: [0, 0], food: [40000, 80000] },
+    "bakmi-gandhok": { ticket: [0, 0], food: [25000, 50000] },
+    jagongan: { ticket: [0, 0], food: [25000, 50000] },
+    "artomoro": { ticket: [0, 0], food: [30000, 60000] },
+    "lega-legi": { ticket: [0, 0], food: [30000, 75000] },
+    "kopi-klotok": { ticket: [0, 0], food: [30000, 50000] },
+    "kopi-merapi": { ticket: [0, 0], food: [25000, 50000] },
+    canopea: { ticket: [0, 0], food: [30000, 60000] },
+    "vindotys": { ticket: [0, 0], food: [50000, 100000] },
+    "caffe-kotagede": { ticket: [0, 0], food: [25000, 50000] },
+    prana: { ticket: [75000, 150000], food: [0, 0] }
+  };
+
   const CUSTOM_KEY = "jogja-custom-places-v1";
 
   function loadCustomPlaces() {
@@ -132,6 +216,8 @@
     s.base.lat = +s.base.lat;
     s.base.lng = +s.base.lng;
     s.base.name = typeof s.base.name === "string" && s.base.name.trim() ? s.base.name : "Titik awal";
+    if (!TRANSPORT_MODES[s.transportMode]) s.transportMode = "motor";
+    s.travelers = Math.min(8, Math.max(1, parseInt(s.travelers, 10) || 2));
     s.days = s.days.filter(day => day && typeof day === "object" && typeof day.date === "string" && Array.isArray(day.stops));
     if (!s.days.length) return null;
     s.days.forEach(day => {
@@ -150,6 +236,134 @@
     } catch {
       return clone(DEFAULT_STATE);
     }
+  }
+
+  /* ---------------- cost estimates ---------------- */
+
+  function fmtRp(n) {
+    if (!isFinite(n) || n <= 0) return "Rp0";
+    if (n >= 1000000) return `Rp${(n / 1000000).toLocaleString("id-ID", { maximumFractionDigits: 1 })} jt`;
+    if (n >= 1000) return `Rp${Math.round(n / 1000)} rb`;
+    return `Rp${Math.round(n)}`;
+  }
+
+  function fmtRange(a, b) {
+    if (!isFinite(a) || !isFinite(b)) return "—";
+    if (a <= 0 && b <= 0) return "Gratis";
+    if (a === b) return fmtRp(a);
+    const lo = a <= 0 ? "0" : fmtRp(a).replace("Rp", "");
+    const hi = fmtRp(b).replace("Rp", "");
+    if (lo === hi) return fmtRp(b);
+    return `Rp${lo}–${hi}`;
+  }
+
+  function placeCost(p) {
+    if (p.cost && Array.isArray(p.cost.ticket) && Array.isArray(p.cost.food)) return p.cost;
+    return COST_OVERRIDES[p.id] || COST_DEFAULTS[p.cat] || { ticket: [0, 0], food: [0, 0] };
+  }
+
+  function costText(p) {
+    const c = placeCost(p);
+    const parts = [];
+    if (c.ticket[0] > 0 || c.ticket[1] > 0) parts.push(`Tiket ${fmtRange(c.ticket[0], c.ticket[1])}`);
+    else parts.push("Tiket gratis");
+    if (c.food[0] > 0 || c.food[1] > 0) parts.push(`Makan/ngopi ${fmtRange(c.food[0], c.food[1])}`);
+    else if (p.cat === "belanja") parts.push("Belanja tidak dihitung");
+    return parts.join(" · ");
+  }
+
+  function planCosts() {
+    const ticket = [0, 0], food = [0, 0];
+    let stops = 0;
+    state.days.forEach(day => day.stops.forEach(st => {
+      if (st.break) return;
+      const p = PLACE_BY_ID[st.id];
+      if (!p) return;
+      const c = placeCost(p);
+      ticket[0] += +c.ticket[0] || 0;
+      ticket[1] += +c.ticket[1] || 0;
+      food[0] += +c.food[0] || 0;
+      food[1] += +c.food[1] || 0;
+      stops += 1;
+    }));
+    return { ticket, food, stops };
+  }
+
+  function planTransport() {
+    const mode = TRANSPORT_MODES[state.transportMode] || TRANSPORT_MODES.motor;
+    const travelers = Math.min(8, Math.max(1, parseInt(state.travelers, 10) || 2));
+    const days = state.days.length;
+    let dist = 0;
+    let stops = 0;
+    state.days.forEach(day => {
+      const c = computeDay(day);
+      dist += c.totalDist / 1000;
+      stops += day.stops.filter(s => !s.break).length;
+    });
+    const vehicles = mode.capacity === 1 ? travelers : Math.ceil(travelers / mode.capacity);
+    let total;
+    if (mode.online) {
+      const legs = stops + days;
+      total = mode.capacity === 1
+        ? dist * mode.perKm * travelers + mode.base * legs * travelers
+        : dist * mode.perKm + mode.base * legs * vehicles;
+    } else {
+      total = dist * mode.perKm + (mode.daily || 0) * days * vehicles + (mode.parking || 0) * days * vehicles;
+    }
+    return { mode, travelers, days, stops, dist, vehicles, total, perPerson: total / travelers };
+  }
+
+  function transportLegCost(meters) {
+    const mode = TRANSPORT_MODES[state.transportMode] || TRANSPORT_MODES.motor;
+    const travelers = Math.min(8, Math.max(1, parseInt(state.travelers, 10) || 2));
+    const km = Math.max(0, meters / 1000);
+    const vehicles = mode.capacity === 1 ? travelers : Math.ceil(travelers / mode.capacity);
+    let total;
+    if (mode.online) {
+      total = mode.capacity === 1
+        ? (km * mode.perKm + mode.base) * travelers
+        : (km * mode.perKm + mode.base) * vehicles;
+    } else {
+      total = km * mode.perKm * vehicles + (mode.parking || 0) * vehicles;
+    }
+    return total / travelers;
+  }
+
+  function costSummaryText() {
+    const c = planCosts();
+    const t = planTransport();
+    const tp = [t.perPerson * 0.9, t.perPerson * 1.1];
+    return `tiket ${fmtRange(c.ticket[0], c.ticket[1])} · F&B ${fmtRange(c.food[0], c.food[1])} · transport ${fmtRange(tp[0], tp[1])} per orang (${t.mode.label}, ${t.travelers} orang)`;
+  }
+
+  function renderCostCard() {
+    const c = planCosts();
+    const t = planTransport();
+    const tp = [t.perPerson * 0.9, t.perPerson * 1.1];
+    const total = [
+      c.ticket[0] + c.food[0] + tp[0],
+      c.ticket[1] + c.food[1] + tp[1]
+    ];
+    const opts = Object.entries(TRANSPORT_MODES).map(([key, m]) =>
+      `<option value="${key}" ${state.transportMode === key ? "selected" : ""}>${m.label}</option>`).join("");
+    return `<section class="costcard">
+      <div class="costhead">
+        <div><p class="eyebrow">Estimasi biaya</p><h3>Per orang</h3></div>
+        <p class="cost-note">Tiket & F&B per orang · transport dibagi ${t.travelers} orang</p>
+      </div>
+      <div class="costcontrols">
+        <label class="field"><span>Moda transport</span><select id="transportMode">${opts}</select></label>
+        <label class="field"><span>Jumlah orang</span><input id="travelers" type="number" min="1" max="8" value="${t.travelers}"></label>
+      </div>
+      <div class="costgrid">
+        <div><b>${fmtRange(c.ticket[0], c.ticket[1])}</b><span>Tiket masuk</span></div>
+        <div><b>${fmtRange(c.food[0], c.food[1])}</b><span>Makan & ngopi</span></div>
+        <div><b>${fmtRange(tp[0], tp[1])}</b><span>Transport / orang</span></div>
+        <div><b>${fmtRange(total[0], total[1])}</b><span>Total / orang</span></div>
+      </div>
+      <p class="costnote">${t.mode.label} · ${fmtRange(t.total * 0.9, t.total * 1.1)} untuk ${t.vehicles} kendaraan · ${t.dist.toLocaleString("id-ID", { maximumFractionDigits: 1 })} km. ${t.mode.note}</p>
+      <p class="costnote">Belum termasuk penginapan, belanja, dan biaya tak terduga. Estimasi harga Desember 2026.</p>
+    </section>`;
   }
 
   let state = initialState();
@@ -519,6 +733,7 @@
                 </h3>
                 <p class="meta">${CATS[p.cat]?.label || p.cat} · ${esc(p.area)} · ${esc(p.hours)}</p>
                 ${p.note ? `<p class="note">${esc(p.note)}</p>` : ""}
+                <p class="costline">${esc(costText(p))} · transport ≈ ${fmtRange(transportLegCost(it.dist) * 0.9, transportLegCost(it.dist) * 1.1)}</p>
               </div>
               <div class="stop-actions">
                 <button data-act="up" aria-label="Naikkan" title="Naikkan urutan" ${it.stopIndex === 0 ? "disabled" : ""}>↑</button>
@@ -549,6 +764,7 @@
         <div><b>${nStops}</b>tempat</div>
         <div><b>±${fmtTime(comp.end)}</b>perkiraan selesai</div>
       </div>
+      ${renderCostCard()}
       <div class="resetrow"><button type="button" id="resetBtn">Kembalikan rencana awal</button></div>`;
 
     $("#planBody").innerHTML = html;
@@ -688,6 +904,7 @@
         </div>
         <p class="meta">${esc(p.area)} · ${esc(p.hours)}</p>
         ${p.note ? `<p class="note">${esc(p.note)}</p>` : ""}
+        <p class="costline">${esc(costText(p))}</p>
         <div class="place-foot">
           <span class="dist"><b>${fmtDist(L.dist)}</b> · ${drive} mnt dari titik awal${inDay.has(p.id) ? ' · <span class="inplan">ada di hari ini</span>' : ""}</span>
           <span class="addbox">
@@ -935,7 +1152,13 @@
   }
 
   function syncPayload() {
-    return { base: state.base, days: state.days, customPlaces };
+    return {
+      base: state.base,
+      days: state.days,
+      customPlaces,
+      transportMode: state.transportMode,
+      travelers: state.travelers
+    };
   }
 
   function applyRemoteState(remote) {
@@ -1200,6 +1423,7 @@
           <div class="add-main">
             <b>${esc(p.name)}${p.famous ? ' <span class="tag-famous">Terkenal</span>' : ""}${p.viral ? ' <span class="tag-viral">Viral</span>' : ""}${p.approx ? " (lokasi perkiraan)" : ""}</b>
             <span>${CATS[p.cat]?.label || p.cat} · ${esc(p.area)} · ≈ ${fmtDist(near * 1.2)} ${hasStops ? "dari rute" : "dari titik awal"}</span>
+            <span class="add-cost">${esc(costText(p))}</span>
           </div>
           <button type="button" class="btn accent small" data-add-id="${p.id}">Tambah</button>
         </div>`;
@@ -1285,6 +1509,8 @@
     $("#gmapName").value = "";
     $("#gmapDur").value = "45";
     $("#gmapHours").value = "";
+    $("#gmapTicket").value = "";
+    $("#gmapFood").value = "";
     $("#gmapStatus").textContent = "";
     $("#gmapResults").hidden = true;
     $("#gmapResults").innerHTML = "";
@@ -1374,6 +1600,13 @@
     const cat = $("#gmapCat").value || "lainnya";
     const dur = Math.max(10, Math.min(300, parseInt($("#gmapDur").value, 10) || 45));
     const hours = $("#gmapHours").value.trim() || "—";
+    const def = COST_DEFAULTS[cat] || COST_DEFAULTS.lainnya;
+    const ticketVal = parseFloat($("#gmapTicket").value);
+    const foodVal = parseFloat($("#gmapFood").value);
+    const cost = {
+      ticket: isFinite(ticketVal) ? [ticketVal, ticketVal] : def.ticket,
+      food: isFinite(foodVal) ? [foodVal, foodVal] : def.food
+    };
     const place = {
       id: "custom-" + Date.now().toString(36),
       name,
@@ -1383,6 +1616,7 @@
       lng: gmapPoint.lng,
       dur,
       hours,
+      cost,
       note: "Ditambahkan dari Google Maps.",
       custom: true
     };
@@ -1437,6 +1671,7 @@
         return `<tr><td class="time">${fmtTime(it.arrive)}–${fmtTime(it.depart)}</td><td>${esc(it.label)}</td><td>${it.depart - it.arrive} mnt</td><td>—</td><td></td></tr>`;
       }
       const p = it.place;
+      const legT = transportLegCost(it.dist);
       return `<tr>
         <td class="time">${fmtTime(it.arrive)}–${fmtTime(it.depart)}</td>
         <td>${esc(p.name)}${it.stop.opt ? " (opsional)" : ""}${p.approx ? " *" : ""}</td>
@@ -1582,6 +1817,7 @@
           }
           const p = it.place;
           const name = pdfSafe(p.name) + (it.stop.opt ? " (opsional)" : "") + (p.approx ? " *" : "");
+          const legT = transportLegCost(it.dist);
           return [
             `${fmtTime(it.arrive)}-${fmtTime(it.depart)}`,
             name,
@@ -1812,6 +2048,18 @@
           break;
         default:
           return;
+      }
+      persist();
+      renderPlan();
+    });
+
+    $("#planBody").addEventListener("change", e => {
+      if (e.target.id === "transportMode") {
+        state.transportMode = e.target.value;
+      } else if (e.target.id === "travelers") {
+        state.travelers = Math.min(8, Math.max(1, parseInt(e.target.value, 10) || 2));
+      } else {
+        return;
       }
       persist();
       renderPlan();

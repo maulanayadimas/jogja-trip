@@ -44,6 +44,18 @@ Rencana disinkronkan lewat Supabase (project `tvbcglsaiapbzowyjxqa`), bukan hany
 
 Konfigurasi ada di `config.js` (`supabaseUrl`, `supabaseAnonKey`, `tripId`). Jangan pernah memakai `service_role` key di file ini.
 
+## Estimasi biaya
+
+Setiap tempat punya estimasi **tiket masuk** dan **makan/ngopi per orang**; setiap kali tempat ditambah/dihapus, biaya dihitung ulang otomatis.
+
+- Ringkasan biaya per orang: tiket + F&B + transport.
+- Moda transport: motor pribadi, mobil pribadi, sewa mobil lepas kunci, sewa mobil + driver, ojek online, mobil online.
+- Transport dihitung dari total jarak rute, jumlah orang, kapasitas kendaraan, BBM, parkir, dan tarif sewa/online. Setiap tempat juga menampilkan estimasi transport leg-nya sendiri.
+- Harga acuan Desember 2026: Pertalite Rp10.000/L; sewa mobil lepas kunci mulai ±Rp350 rb/hari; driver ±Rp600 rb/hari; ojek online ±Rp2.500/km; mobil online ±Rp4.500/km.
+- Tiket acuan: Prambanan Rp50–75 rb, Taman Sari Rp15–25 rb, Ullen Sentalu Rp50–100 rb, Gembira Loka Rp70–85 rb, Ibarbo Park Rp30–85 rb, On The Rock Rp40 rb, Tumpeng Menoreh Rp49–100 rb, PictNiq Rp30–50 rb.
+- Tempat custom dari Google Maps otomatis memakai estimasi kategori; tiket/F&B bisa diisi manual di dialog.
+- Semua angka adalah estimasi, bukan harga real-time; belum termasuk penginapan, belanja, dan biaya tak terduga.
+
 ## Performa
 
 - Tanpa framework; hanya `app.js`, `data.js`, dan CSS lokal.

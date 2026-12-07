@@ -465,6 +465,8 @@ h1 {
 }
 .meta { color: var(--muted); font-size: 12.5px; margin-top: 2px; }
 .note { color: var(--muted); font-size: 12.5px; margin-top: 6px; }
+.costline { color: #8a6a1f; font-size: 12px; margin-top: 6px; font-weight: 550; }
+.add-cost { display: block; color: #8a6a1f; font-size: 11px; margin-top: 2px; }
 
 .pill {
   display: inline-block;
@@ -579,6 +581,30 @@ h1 {
   margin-bottom: 1px;
   font-variant-numeric: tabular-nums;
 }
+
+.costcard {
+  margin-top: 20px;
+  padding: 16px 18px;
+  background: rgba(255, 253, 248, .72);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.costhead { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.costhead h3 { font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; font-size: 23px; margin-top: 3px; }
+.cost-note { color: var(--muted); font-size: 11.5px; }
+.costcontrols { display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; margin: 14px 0 12px; }
+.costcontrols .field { min-width: 190px; }
+.costgrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  padding: 13px 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+.costgrid b { display: block; font-size: 17px; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.costgrid span { display: block; margin-top: 1px; color: var(--muted); font-size: 11.5px; }
+.costnote { color: var(--muted); font-size: 11px; margin-top: 9px; line-height: 1.5; }
 
 .resetrow { margin-top: 26px; display: flex; justify-content: flex-end; }
 .resetrow button { border: 0; background: none; color: var(--muted); font-size: 12.5px; text-decoration: underline; text-underline-offset: 3px; }
@@ -1001,6 +1027,8 @@ h1 {
   .search { max-width: none; }
   .explore-grid { grid-template-columns: 1fr; }
   .summary { grid-template-columns: 1fr 1fr; gap: 12px 14px; }
+  .costgrid { grid-template-columns: 1fr 1fr; }
+  .costcontrols .field { min-width: 0; flex: 1; }
 }
 
 @media (prefers-reduced-motion: reduce) {
