@@ -1,0 +1,62 @@
+# Jogja · 23–28 Desember 2026
+
+Web app itinerary statis untuk liburan Yogyakarta: rencana per hari, jarak rute jalan, jam kunjungan, dan kalkulasi ulang saat urutan atau titik awal diubah.
+
+## Menjalankan
+
+```bash
+python3 -m http.server 8765
+```
+
+Buka `http://127.0.0.1:8765`. Bisa juga dibuka langsung dari `index.html`, tetapi server lokal lebih aman untuk `localStorage` dan request jarak.
+
+## Fitur
+
+- **Rencana** — 6 hari, tiap hari punya urutan tempat, jam datang/pulang, jarak antar-tempat, total jarak, dan waktu berkendara.
+- **Tambah / kurangi destinasi** — tombol `+ Tambah` di header hari dan kartu “Tambah destinasi” di bawah timeline membuka pencarian tempat; daftar diurutkan dari yang terdekat dengan rute hari ini, dengan filter **Terkenal** dan **Viral** (TikTok/Threads Sep–Des 2026). Tombol `×` menghapus destinasi dengan opsi **Urungkan**.
+- **Ubah urutan** — tombol naik/turun, hapus, atur durasi kunjungan, ubah jam mulai, ubah jam selesai, dan opsi pulang ke titik awal.
+- **Jam selesai** — bisa diatur per hari. Aplikasi menggeser jam mulai agar target selesai tercapai; jika terhalang jam buka/durasi, muncul peringatan.
+- **Optimalkan urutan** — nearest-neighbour + 2-opt dengan objektif waktu selesai, memperhitungkan jam buka.
+- **Jelajahi** — 65 tempat: 30 tempat dari daftar awal + 25 tempat terkenal + 10 tempat viral (TikTok/Threads Sep–Des 2026). Filter kategori/**Viral**, pencarian, jarak dari titik awal, dan tambah ke hari mana pun.
+- **Ubah titik awal** — cari alamat, klik peta, atau isi koordinat. Semua jarak dan jam langsung dihitung ulang.
+- **Ekspor PDF** — unduh A4 berisi semua hari, jam mulai–selesai tiap tempat, jarak, dan catatan. Ada juga opsi cetak langsung sebagai fallback.
+- **Peta** — rute jalan per hari (Leaflet + OSRM), peta semua tempat, dan tombol “Semua titik”.
+- **Persisten** — rencana dan titik awal disimpan di `localStorage`.
+
+## Sumber jarak
+
+- Jarak/waktu tempuh: OSRM demo (`router.project-osrm.org`), dengan buffer 10% dan cache lokal.
+- Jika OSRM tidak tersedia: estimasi garis lurus × 1,32 pada 32 km/jam, ditandai “Perkiraan jarak”.
+- Pencarian alamat: Photon (`photon.komoot.io`).
+- PDF: jsPDF + AutoTable dari CDN. Jika gagal dimuat, aplikasi membuka dialog cetak browser sebagai fallback.
+
+## Performa
+
+- Tanpa framework; hanya `app.js`, `data.js`, dan CSS lokal.
+- **Leaflet** tetap dipakai karena versi interaktifnya paling ringan (~42 KB gzip); Google Maps JS/MapLibre lebih berat.
+- **jsPDF + AutoTable** (~450 KB) tidak lagi dimuat saat halaman dibuka — baru diunduh saat tombol **Unduh PDF** ditekan. Jika gagal, otomatis memakai dialog cetak.
+- Matriks jarak OSRM ditunda sampai browser idle; UI langsung tampil dengan estimasi, lalu diperbarui.
+- Backdrop blur dihapus, tile OSM memakai satu host + `updateWhenIdle`, dan preconnect dipasang untuk CDN/tile/OSRM.
+
+## Deploy ke Vercel
+
+Aplikasi ini 100% statis, jadi bisa langsung dideploy tanpa server/function:
+
+1. Import folder ini ke Vercel.
+2. Framework preset: **Other**.
+3. Build command: kosong. Output directory: `.` (root).
+4. Deploy. Semua data rencana/custom place tersimpan di `localStorage` browser.
+
+Leaflet dimuat dari CDN; jsPDF + AutoTable baru dimuat saat tombol **Unduh PDF** ditekan. OSRM/Photon tetap dipanggil dari browser dan punya fallback estimasi, jadi tidak butuh backend.
+
+## Catatan
+
+- **Titik awal** mengikuti tautan Google Maps yang diberikan: Kos putri Bu Tuti, `-7.7906912, 110.3877051`.
+- **25 tempat tambahan** (Malioboro, Prambanan, Ratu Boko, Parangtritis, HeHa, Kalibiru, kuliner legendaris, dll.) memakai koordinat Google Maps/Photon; jam buka dan catatan bersifat ringkas dan bisa berubah.
+- **10 tempat viral** diseleksi langsung dari pencarian TikTok dan post Threads Sep–Des 2026: Taman Bunga Amarilis (TikTok Nov), Lalawuh Sunda (TikTok Sep–Nov), Jiwa Jawi (TikTok Nov), Pasar Prawirotaman (TikTok Nov), Cikstik (TikTok Nov), Teras Menoreh (Threads/TikTok Nov), Pantai Glagah (Threads Nov), Omah Kopi Omah S'dulur (Threads Nov), Menoreh View (Threads Nov), Tinitah Alam (Threads Des).
+- **“Pantai Sari”** tidak ditemukan sebagai nama pantai di DIY; dipetakan ke **Pantai Pandansari** (Bantul). Ganti jika maksudnya pantai lain.
+- **Caffe Kota Gede** dan **Rumah Yuni (Kotagede)** tidak punya listing yang cocok; lokasinya perkiraan di Kotagede dan ditandai `Lokasi perkiraan`. Sesuaikan koordinat di `data.js`.
+- Jam buka diverifikasi dari Google Maps/Instagram pada Desember 2026; jam yang belum pasti ditandai `±` di kartu tempat.
+- **MAKMUR Chicken & Soda** pernah mengumumkan tutup sementara; cek status sebelum datang.
+- `Museum Ullen Sentalu` tutup Senin; jadwal berada di hari Jumat.
+- Semua data ada di `data.js`; logika di `app.js`.

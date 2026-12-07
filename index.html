@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Jogja · 23–28 Desember 2026</title>
+  <link rel="preconnect" href="https://unpkg.com" crossorigin>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="preconnect" href="https://tile.openstreetmap.org">
+  <link rel="preconnect" href="https://router.project-osrm.org">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <div class="titles">
+        <p class="eyebrow">Rencana perjalanan · Yogyakarta</p>
+        <h1>Jogja, 23–28 Desember 2026</h1>
+        <p class="sub">
+          <span id="tripMeta">5 malam · 30 tempat</span>
+          <span class="dotsep" aria-hidden="true">·</span>
+          <button id="baseBtn" class="linkbtn" type="button"><span id="baseName">Kos putri Bu Tuti</span><span class="chev" aria-hidden="true">▾</span></button>
+        </p>
+      </div>
+      <div class="topbar-actions">
+        <div class="status" id="status" data-state="loading">Menghitung jarak…</div>
+        <button class="btn small" id="exportBtn" type="button">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+          Ekspor PDF
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <section class="tripbar" aria-label="Ringkasan perjalanan">
+    <div class="stat"><span>Mulai</span><b id="ovStart">—</b></div>
+    <div class="stat"><span>Selesai</span><b id="ovEnd">—</b></div>
+    <div class="stat"><span>Total jarak</span><b id="ovDist">—</b></div>
+    <div class="stat"><span>Berkendara</span><b id="ovDrive">—</b></div>
+  </section>
+
+  <nav class="tabs wrap" role="tablist" aria-label="Bagian">
+    <button class="tab active" data-tab="plan" role="tab" aria-selected="true">Rencana</button>
+    <button class="tab" data-tab="explore" role="tab" aria-selected="false">Jelajahi</button>
+  </nav>
+
+  <main class="wrap">
+    <section id="panel-plan" class="panel" role="tabpanel" aria-label="Rencana">
+      <div class="daychips" id="dayChips"></div>
+      <div id="dayHeader"></div>
+      <div class="map" id="mapPlan" aria-label="Peta rute hari ini"></div>
+      <div id="planBody"></div>
+    </section>
+
+    <section id="panel-explore" class="panel" role="tabpanel" aria-label="Jelajahi" hidden>
+      <div class="explore-head">
+        <div>
+          <h2 id="exploreTitle">Jelajahi tempat</h2>
+          <p class="muted">Semua jarak diukur dari titik awal. Pilih hari, lalu tambahkan ke rencana.</p>
+        </div>
+        <label class="search">
+          <span class="sr-only">Cari tempat</span>
+          <input id="placeSearch" type="search" placeholder="Cari tempat, area, atau catatan…" autocomplete="off">
+        </label>
+      </div>
+      <div class="chips filters" id="catFilters"></div>
+      <div class="map" id="mapExplore" aria-label="Peta semua tempat"></div>
+      <div class="explore-grid" id="exploreGrid"></div>
+    </section>
+  </main>
+
+  <dialog id="baseDialog" class="dialog">
+    <div class="dialog-card" tabindex="-1">
+      <header class="dialog-head">
+        <div>
+          <p class="eyebrow">Titik awal</p>
+          <h2>Ubah titik keberangkatan</h2>
+        </div>
+        <button type="button" class="iconbtn" id="closeBase" aria-label="Tutup">×</button>
+      </header>
+      <p class="hint">Cari alamat, klik peta, atau isi koordinat. Semua jarak dan jam di rencana langsung dihitung ulang.</p>
+      <label class="field wide"><span>Nama titik</span><input id="baseNameInput" type="text" autocomplete="off"></label>
+      <label class="field wide"><span>Cari tempat</span><input id="baseSearch" type="text" placeholder="Alamat, kafe, stasiun…" autocomplete="off"></label>
+      <div id="baseResults" class="results" hidden></div>
+      <div class="coordrow">
+        <label class="field"><span>Latitude</span><input id="baseLat" type="number" step="0.000001" inputmode="decimal"></label>
+        <label class="field"><span>Longitude</span><input id="baseLng" type="number" step="0.000001" inputmode="decimal"></label>
+        <button type="button" class="btn ghost small" id="geoBtn">Lokasi saya</button>
+      </div>
+      <div class="map pick" id="mapBase" aria-label="Pilih titik awal di peta"></div>
+      <footer class="dialog-foot">
+        <button type="button" class="btn ghost" id="cancelBase">Batal</button>
+        <button type="button" class="btn" id="saveBase">Simpan titik awal</button>
+      </footer>
+    </div>
+  </dialog>
+
+  <dialog id="addDialog" class="dialog add-dialog">
+    <div class="dialog-card" tabindex="-1">
+      <header class="dialog-head">
+        <div>
+          <p class="eyebrow">Tambah destinasi</p>
+          <h2 id="addTitle">Pilih hari</h2>
+        </div>
+        <button type="button" class="iconbtn" id="closeAdd" aria-label="Tutup">×</button>
+      </header>
+      <p class="hint">Diurutkan dari yang terdekat dengan rute hari ini. Pilih <b>Terkenal</b> untuk landmark populer atau <b>Viral</b> untuk tempat yang sedang ramai di TikTok/Threads (Sep–Des 2026). Urutan dan jam dihitung ulang otomatis.</p>
+      <label class="field wide"><span>Cari tempat</span><input id="addSearch" type="search" placeholder="Nama tempat, area, atau kategori…" autocomplete="off"></label>
+      <div class="add-source">
+        <span>Tidak ada di daftar?</span>
+        <button type="button" class="linkbtn" id="fromGmaps">Tambah dari Google Maps</button>
+      </div>
+      <div class="chips" id="addCats"></div>
+      <div class="add-list" id="addList"></div>
+      <footer class="dialog-foot">
+        <span class="add-count" id="addCount"></span>
+        <button type="button" class="btn" id="doneAdd">Selesai</button>
+      </footer>
+    </div>
+  </dialog>
+
+  <dialog id="gmapDialog" class="dialog gmap-dialog">
+    <div class="dialog-card" tabindex="-1">
+      <header class="dialog-head">
+        <div>
+          <p class="eyebrow">Google Maps</p>
+          <h2>Tambah tempat dari Google Maps</h2>
+        </div>
+        <button type="button" class="iconbtn" id="closeGmap" aria-label="Tutup">×</button>
+      </header>
+      <p class="hint">Tempel URL lengkap dari address bar Google Maps, koordinat, atau nama tempat. Kamu juga bisa klik atau geser pin di peta. Link pendek <b>maps.app.goo.gl</b> tidak bisa dibaca langsung — buka dulu, lalu salin URL panjang/koordinatnya.</p>
+      <label class="field wide"><span>Link / koordinat / nama</span><input id="gmapInput" type="text" placeholder="https://www.google.com/maps/place/... atau -7.79, 110.38" autocomplete="off"></label>
+      <div class="gmap-searchrow">
+        <button type="button" class="btn ghost small" id="gmapFind">Cari / Baca</button>
+        <span id="gmapStatus" class="gmap-status"></span>
+      </div>
+      <div id="gmapResults" class="results" hidden></div>
+      <div class="map pick" id="mapGmap" aria-label="Pilih lokasi di peta"></div>
+      <div class="gmap-fields">
+        <label class="field"><span>Nama tempat</span><input id="gmapName" type="text" autocomplete="off"></label>
+        <label class="field"><span>Kategori</span><select id="gmapCat"></select></label>
+        <label class="field"><span>Durasi (mnt)</span><input id="gmapDur" type="number" min="10" max="300" value="45"></label>
+        <label class="field"><span>Jam buka (opsional)</span><input id="gmapHours" type="text" placeholder="09.00–21.00"></label>
+      </div>
+      <footer class="dialog-foot">
+        <button type="button" class="btn ghost" id="cancelGmap">Batal</button>
+        <button type="button" class="btn accent" id="saveGmap">Tambah ke hari ini</button>
+      </footer>
+    </div>
+  </dialog>
+
+  <dialog id="exportDialog" class="dialog export-dialog">
+    <div class="dialog-card" tabindex="-1">
+      <header class="dialog-head">
+        <div>
+          <p class="eyebrow">Ekspor</p>
+          <h2>Bawa rencana ini keluar</h2>
+        </div>
+        <button type="button" class="iconbtn" id="closeExport" aria-label="Tutup">×</button>
+      </header>
+      <p class="hint">Jadwal mengikuti rencana yang tersimpan saat ini, termasuk perubahan urutan, durasi, dan titik awal.</p>
+      <div class="export-summary" id="exportSummary"></div>
+      <div class="export-options">
+        <button type="button" class="export-option primary" data-export="pdf">
+          <strong>Unduh PDF</strong>
+          <span>A4, semua hari, lengkap jam mulai–selesai tiap tempat, jarak, dan catatan.</span>
+        </button>
+        <button type="button" class="export-option" data-export="print">
+          <strong>Cetak langsung</strong>
+          <span>Buka dialog cetak browser (bisa juga dipakai untuk Simpan sebagai PDF).</span>
+        </button>
+      </div>
+      <footer class="dialog-foot">
+        <button type="button" class="btn ghost" id="cancelExport">Tutup</button>
+      </footer>
+    </div>
+  </dialog>
+
+  <section id="printArea" aria-hidden="true"></section>
+
+  <div id="toast" class="toast" role="status" hidden></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
