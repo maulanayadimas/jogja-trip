@@ -25,6 +25,7 @@
         </p>
       </div>
       <div class="topbar-actions">
+        <span class="sync-status" id="syncStatus" hidden></span>
         <div class="status" id="status" data-state="loading">Menghitung jarak…</div>
         <button class="btn small" id="exportBtn" type="button">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
@@ -183,6 +184,7 @@
   <div id="toast" class="toast" role="status" hidden></div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="config.js"></script>
   <script src="data.js"></script>
   <script src="app.js"></script>
 </body>

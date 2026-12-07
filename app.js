@@ -117,6 +117,8 @@
   const PLACE_INDEX = new Map(PLACES.map((p, i) => [p.id, i + 1]));
   const STORE_KEY = "jogja-plan-v2";
   const MATRIX_PREFIX = "jogja-matrix-v2-";
+  const APP_CONFIG = window.APP_CONFIG || {};
+  const SYNC_ENABLED = Boolean(APP_CONFIG.supabaseUrl && APP_CONFIG.supabaseAnonKey && APP_CONFIG.tripId);
 
   const $ = (sel, root = document) => root.querySelector(sel);
 
@@ -124,18 +126,27 @@
 
   function clone(obj) { return JSON.parse(JSON.stringify(obj)); }
 
+  function normalizeState(s) {
+    if (!s || !s.base || !isFinite(s.base.lat) || !isFinite(s.base.lng)) return null;
+    if (!Array.isArray(s.days) || s.days.length === 0) return null;
+    s.base.lat = +s.base.lat;
+    s.base.lng = +s.base.lng;
+    s.base.name = typeof s.base.name === "string" && s.base.name.trim() ? s.base.name : "Titik awal";
+    s.days = s.days.filter(day => day && typeof day === "object" && typeof day.date === "string" && Array.isArray(day.stops));
+    if (!s.days.length) return null;
+    s.days.forEach(day => {
+      if (typeof day.start !== "string" || !/^\d{1,2}:\d{2}$/.test(day.start)) day.start = "09:00";
+      day.returnToBase = typeof day.returnToBase === "boolean" ? day.returnToBase : true;
+      day.stops = day.stops.filter(st => st && (st.break || PLACE_BY_ID[st.id]));
+    });
+    return s;
+  }
+
   function initialState() {
     try {
       const raw = localStorage.getItem(STORE_KEY);
       if (!raw) return clone(DEFAULT_STATE);
-      const s = JSON.parse(raw);
-      if (!s || !s.base || !isFinite(s.base.lat) || !isFinite(s.base.lng)) return clone(DEFAULT_STATE);
-      if (!Array.isArray(s.days) || s.days.length === 0) return clone(DEFAULT_STATE);
-      s.days.forEach(day => {
-        if (!Array.isArray(day.stops)) day.stops = [];
-        day.stops = day.stops.filter(st => st && (st.break || PLACE_BY_ID[st.id]));
-      });
-      return s;
+      return normalizeState(JSON.parse(raw)) || clone(DEFAULT_STATE);
     } catch {
       return clone(DEFAULT_STATE);
     }
@@ -144,6 +155,11 @@
   let state = initialState();
   let activeDay = 0;
   let activeTab = "plan";
+  let applyingRemote = false;
+  let lastRemoteAt = 0;
+  let syncPushTimer = null;
+  let syncBusy = false;
+  let pendingPush = false;
   let matrix = null;
   let matrixSig = "";
   let matrixLoading = null;
@@ -893,6 +909,140 @@
 
   function persist() {
     try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch { /* ignore */ }
+    if (SYNC_ENABLED && !applyingRemote) scheduleSyncPush();
+  }
+
+  /* ---------------- Supabase sync ---------------- */
+
+  function sbHeaders() {
+    return {
+      apikey: APP_CONFIG.supabaseAnonKey,
+      Authorization: `Bearer ${APP_CONFIG.supabaseAnonKey}`,
+      "Content-Type": "application/json"
+    };
+  }
+
+  function setSyncStatus(kind) {
+    const el = $("#syncStatus");
+    if (!el) return;
+    if (!SYNC_ENABLED) { el.hidden = true; return; }
+    el.hidden = false;
+    el.dataset.state = kind;
+    el.textContent = { syncing: "Menyinkronkan…", ready: "Tersinkron", error: "Sync gagal" }[kind] || "Sync";
+    el.title = kind === "error"
+      ? "Gagal terhubung ke Supabase. Data tetap tersimpan lokal."
+      : "Tersinkron dengan Supabase.";
+  }
+
+  function syncPayload() {
+    return { base: state.base, days: state.days, customPlaces };
+  }
+
+  function applyRemoteState(remote) {
+    if (!remote) return false;
+    applyingRemote = true;
+    try {
+      (remote.customPlaces || []).forEach(p => {
+        if (!p || !p.id || PLACE_BY_ID[p.id]) return;
+        registerCustomPlace({
+          ...p,
+          cat: CATS[p.cat] ? p.cat : "lainnya",
+          area: p.area || "Custom",
+          lat: +p.lat,
+          lng: +p.lng,
+          dur: Math.min(300, Math.max(10, +p.dur || 45)),
+          hours: p.hours || "—",
+          note: p.note || "Ditambahkan manual.",
+          custom: true
+        });
+      });
+
+      const next = normalizeState(clone(remote));
+      if (!next) return false;
+
+      state = next;
+      activeDay = Math.min(activeDay, state.days.length - 1);
+      localStorage.setItem(STORE_KEY, JSON.stringify(state));
+      render();
+      ensureMatrix();
+      return true;
+    } finally {
+      applyingRemote = false;
+    }
+  }
+
+  async function syncPull(initial = false) {
+    if (!SYNC_ENABLED) return;
+    if (!initial && (syncBusy || document.querySelector("dialog[open]") || document.activeElement?.matches("input, select, textarea"))) return;
+    try {
+      const url = `${APP_CONFIG.supabaseUrl}/rest/v1/trip_state?id=eq.${encodeURIComponent(APP_CONFIG.tripId)}&select=state,updated_at`;
+      const res = await fetch(url, { headers: sbHeaders(), cache: "no-store" });
+      if (!res.ok) throw new Error(`Supabase ${res.status}`);
+      const rows = await res.json();
+
+      if (!rows.length) {
+        if (initial || !lastRemoteAt) await syncPush();
+        return;
+      }
+
+      const ts = Date.parse(rows[0].updated_at) || 0;
+      if (initial || ts > lastRemoteAt) {
+        lastRemoteAt = ts;
+        if (applyRemoteState(rows[0].state)) setSyncStatus("ready");
+        else setSyncStatus("error");
+      }
+    } catch (err) {
+      console.warn("Supabase pull:", err.message);
+      setSyncStatus("error");
+    }
+  }
+
+  async function syncPush() {
+    if (!SYNC_ENABLED || applyingRemote) return;
+    if (syncBusy) { pendingPush = true; return; }
+    syncBusy = true;
+    syncPushTimer = null;
+    setSyncStatus("syncing");
+    try {
+      const url = `${APP_CONFIG.supabaseUrl}/rest/v1/trip_state?on_conflict=id&select=updated_at`;
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { ...sbHeaders(), Prefer: "resolution=merge-duplicates,return=representation" },
+        body: JSON.stringify({ id: APP_CONFIG.tripId, state: syncPayload() })
+      });
+      if (!res.ok) throw new Error(`Supabase ${res.status}`);
+      const rows = await res.json();
+      const ts = rows[0] && rows[0].updated_at ? Date.parse(rows[0].updated_at) : 0;
+      lastRemoteAt = ts || Date.now();
+      setSyncStatus("ready");
+    } catch (err) {
+      console.warn("Supabase push:", err.message);
+      setSyncStatus("error");
+    } finally {
+      syncBusy = false;
+      if (pendingPush) {
+        pendingPush = false;
+        scheduleSyncPush();
+      }
+    }
+  }
+
+  function scheduleSyncPush() {
+    if (!SYNC_ENABLED || applyingRemote) return;
+    clearTimeout(syncPushTimer);
+    syncPushTimer = setTimeout(syncPush, 400);
+  }
+
+  function initSync() {
+    if (!SYNC_ENABLED) return;
+    setSyncStatus("syncing");
+    syncPull(true);
+    setInterval(() => {
+      if (!document.hidden) syncPull();
+    }, 5000);
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) syncPull();
+    });
   }
 
   function optimizeDay(day) {
@@ -1771,4 +1921,5 @@
   bindEvents();
   setStatus("approx");
   scheduleMatrix();
+  initSync();
 })();

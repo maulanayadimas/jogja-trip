@@ -30,6 +30,20 @@ Buka `http://127.0.0.1:8765`. Bisa juga dibuka langsung dari `index.html`, tetap
 - Pencarian alamat: Photon (`photon.komoot.io`).
 - PDF: jsPDF + AutoTable dari CDN. Jika gagal dimuat, aplikasi membuka dialog cetak browser sebagai fallback.
 
+## Sinkronisasi Supabase
+
+Rencana disinkronkan lewat Supabase (project `tvbcglsaiapbzowyjxqa`), bukan hanya `localStorage`.
+
+- Tabel: `public.trip_state` (`id`, `state` JSONB, `updated_at`).
+- Schema + RLS: `supabase/schema.sql` (sudah dijalankan di project).
+- Client memakai **publishable key** (aman untuk browser), bukan service role.
+- App menarik state saat dibuka, lalu polling tiap 5 detik; perubahan dari perangkat lain masuk tanpa reload.
+- Perubahan lokal di-push dengan debounce 400 ms. Konflik memakai **last-write-wins**.
+- RLS membatasi akses ke satu `tripId`: `jogja-2026-40edd33b`.
+- Kalau tabel/schema belum ada, badge berubah menjadi **Sync gagal** dan app tetap jalan dengan data lokal.
+
+Konfigurasi ada di `config.js` (`supabaseUrl`, `supabaseAnonKey`, `tripId`). Jangan pernah memakai `service_role` key di file ini.
+
 ## Performa
 
 - Tanpa framework; hanya `app.js`, `data.js`, dan CSS lokal.

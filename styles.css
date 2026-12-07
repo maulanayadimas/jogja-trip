@@ -131,6 +131,23 @@ h1 {
   color: var(--muted);
   white-space: nowrap;
 }
+.sync-status {
+  flex: none;
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: .02em;
+  padding: 6px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: rgba(255, 253, 248, .75);
+  color: var(--muted);
+  white-space: nowrap;
+}
+.sync-status[data-state="ready"] { color: var(--green); border-color: #cadbc9; background: #f2f7f1; }
+.sync-status[data-state="syncing"] { color: var(--accent); border-color: #ead3c4; background: #fcf1ea; }
+.sync-status[data-state="error"] { color: #9d2f1c; border-color: #ebc9c2; background: #f7e3df; }
+.sync-status[hidden] { display: none; }
+
 .status[data-state="ready"] { color: var(--green); border-color: #cadbc9; background: #f2f7f1; }
 .status[data-state="loading"] { color: var(--accent); border-color: #ead3c4; background: #fcf1ea; }
 .status[data-state="approx"] { color: #8a6a1f; border-color: #e5d9b8; background: #fbf6e7; }
