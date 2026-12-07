@@ -1606,9 +1606,33 @@
       return;
     }
 
-    if (/maps\.app\.goo\.gl|goo\.gl\/maps/i.test(text)) {
-      const safe = /^https:\/\/(maps\.app\.goo\.gl|goo\.gl)\//i.test(text);
-      status.innerHTML = `Link pendek tidak bisa dibaca langsung. ${safe ? `<a href="${esc(text)}" target="_blank" rel="noopener">Buka di Google Maps</a>, lalu` : "Buka link di Google Maps, lalu"} salin URL panjang dari address bar atau koordinatnya.`;
+    if (/share\.google|maps\.app\.goo\.gl|goo\.gl\/maps/i.test(text)) {
+      status.textContent = "Membaca link…";
+      try {
+        const res = await fetch(`/api/resolve?url=${encodeURIComponent(text)}`, { cache: "no-store" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        const coords = (data.lat != null && data.lng != null) ? [data.lat, data.lng] : parseCoords(data.url || "");
+
+        if (coords) {
+          setGmapPoint(coords[0], coords[1], true);
+          if (data.name && !$("#gmapName").value.trim()) $("#gmapName").value = data.name;
+          box.hidden = true;
+          status.textContent = `Link terbaca: ${data.name || "lokasi"} (${coords[0].toFixed(5)}, ${coords[1].toFixed(5)})`;
+          return;
+        }
+
+        if (data.name) {
+          const query = data.name.replace(/\s+(Jogja|Yogyakarta|DIY)$/i, "").trim() || data.name;
+          $("#gmapInput").value = query;
+          await runGmapSearch();
+          return;
+        }
+
+        status.textContent = "Link terbaca, tapi lokasi tidak ditemukan. Klik peta atau isi koordinat.";
+      } catch (err) {
+        status.textContent = "Link pendek belum bisa dibaca. Di lokal, /api/resolve hanya jalan di Vercel. Buka link lalu salin URL panjang/koordinat.";
+      }
       return;
     }
 
