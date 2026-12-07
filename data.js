@@ -8,12 +8,12 @@ window.PLACES = [
   { id: "palka", name: "Palka Art Craft", cat: "belanja", area: "Prawirotaman", lat: -7.8193312, lng: 110.3723264, dur: 40, hours: "10.00–21.30", note: "Concept store kriya daur ulang di Jl. Prawirotaman No. 39." },
   { id: "makmur", name: "MAKMUR Chicken & Soda", cat: "kuliner", area: "Jetis", lat: -7.7807979, lng: 110.3646275, dur: 60, hours: "10.00–21.30", note: "Burger & soda di Pakuningratan. Cek status buka sebelum datang." },
   { id: "prana", name: "Prana Sanctuary", cat: "wellness", area: "Umbulharjo", lat: -7.7940863, lng: 110.3933107, dur: 75, hours: "Kelas sesuai jadwal", note: "Yoga & mat pilates; reservasi via WhatsApp, tidak walk-in." },
-  { id: "vindotys", name: "Vindoty's Kitchen and Lab", cat: "kuliner", area: "Gamping", lat: -7.7640983, lng: 110.3411033, dur: 60, hours: "±07.00–22.00", note: "All-day dining di Nusupan, Trihanggo." },
+  { id: "vindotys", name: "Vindoty's Kitchen and Lab", cat: "kuliner", area: "Gamping", lat: -7.7640983, lng: 110.3411033, dur: 60, hours: "±07.00–22.00", note: "All-day dining di Nusupan, Trihanggo. Rekomendasi sarapan." },
   { id: "ugm", name: "UGM", cat: "olahraga", area: "Sleman", lat: -7.7713, lng: 110.3778, dur: 50, hours: "24 jam", note: "Morning run di kawasan kampus; parkir dekat Balairung." },
   { id: "hayati", name: "Hayati Specialty Coffee", cat: "kopi", area: "Demangan", lat: -7.7813383, lng: 110.3921918, dur: 45, hours: "±07.00–22.00", note: "Specialty coffee & roastery di Demangan Baru." },
   { id: "jagongan", name: "Jagongan Coffee Roasters", cat: "kopi", area: "Sewon", lat: -7.8499179, lng: 110.3497063, dur: 50, hours: "08.00–23.00", note: "Roastery favorit di Jl. Jogoripon, Sewon." },
   { id: "samasta", name: "Samasta Coffee", cat: "kopi", area: "Condongcatur", lat: -7.7422727, lng: 110.4048259, dur: 45, hours: "±09.00–22.00", note: "Kafe bernuansa sawah di Pondok, Condongcatur." },
-  { id: "artomoro", name: "Ayam Pedas Artomoro", cat: "kuliner", area: "Palagan", lat: -7.7319609, lng: 110.3784064, dur: 60, hours: "±10.00–22.00", note: "Ayam bakar pedas di Jl. Palagan, KM 7,8." },
+  { id: "artomoro", name: "Ayam Pedas Artomoro", cat: "kuliner", area: "Palagan", lat: -7.7319609, lng: 110.3784064, dur: 60, hours: "±10.00–22.00", note: "Ayam bakar pedas di Jl. Palagan, KM 7,8. Rekomendasi makan siang/malam." },
   { id: "wangi-lab", name: "WANGI LAB Heritage", cat: "belanja", area: "Gowongan", lat: -7.7831444, lng: 110.3668194, dur: 40, hours: "±09.00–21.00", note: "Parfum custom & suvenir di Jl. Margo Utomo, dekat Tugu." },
   { id: "tekoff", name: "Tekoff Coffee & Roastery", cat: "kopi", area: "Sagan", lat: -7.7800274, lng: 110.3787585, dur: 45, hours: "±07.00–22.00", note: "Kopi & teh di Sagan Timur, dekat kampus." },
   { id: "bakmi-gandhok", name: "Bakmi Gandhok Kadipaten", cat: "kuliner", area: "Kotagede", lat: -7.8094672, lng: 110.3570753, dur: 60, hours: "16.00–22.00", note: "Makan malam; buka sore, bukan sarapan." },
@@ -23,7 +23,7 @@ window.PLACES = [
   { id: "taman-sari", name: "Kampung Wisata Taman Sari", cat: "budaya", area: "Kraton", lat: -7.8100553, lng: 110.3593012, dur: 90, hours: "09.00–15.00", note: "Situs istana air Keraton; datang sebelum siang.", famous: true },
   { id: "pandansari", name: "Pantai Pandansari", cat: "alam", area: "Bantul", lat: -7.9884928, lng: 110.280243, dur: 100, hours: "24 jam", note: "Pantai dengan mercusuar. Diasumsikan sebagai 'pantai sari' di daftar." },
   { id: "gang-soka", name: "Gang Soka", cat: "belanja", area: "Kotagede", lat: -7.8296722, lng: 110.3963361, dur: 40, hours: "±09.00–17.00", note: "Gang perak Kotagede, deretan toko kriya dan perak." },
-  { id: "kopi-klotok", name: "Warung Kopi Klotok", cat: "kuliner", area: "Kaliurang", lat: -7.6703429, lng: 110.4213061, dur: 50, hours: "06.30–22.00", note: "Sarapan tradisional di Jl. Kaliurang KM 16." },
+  { id: "kopi-klotok", name: "Warung Kopi Klotok", cat: "kuliner", area: "Kaliurang", lat: -7.6703429, lng: 110.4213061, dur: 50, hours: "06.30–22.00", note: "Sarapan tradisional di Jl. Kaliurang KM 16. Rekomendasi sarapan." },
   { id: "kopi-merapi", name: "Warung Kopi Merapi", cat: "kopi", area: "Kaliurang", lat: -7.6025943, lng: 110.4458789, dur: 40, hours: "07.00–24.00", note: "Kopi lereng Merapi di Jl. Kaliurang KM 20." },
   { id: "bunker", name: "Bunker Kaliadem", cat: "alam", area: "Merapi", lat: -7.5828014, lng: 110.4476823, dur: 40, hours: "24 jam", note: "Bunker vulkanik Kaliadem; area terbuka 24 jam." },
   { id: "buku-akik", name: "Buku Akik", cat: "belanja", area: "Kaliurang", lat: -7.6992964, lng: 110.4165455, dur: 40, hours: "10.00–18.30", note: "Toko buku independen di Jl. Kaliurang KM 13." },
@@ -71,7 +71,26 @@ window.PLACES = [
   { id: "titik-tentram", name: "Titik Tentram", cat: "alam", area: "Bantul", lat: -7.849112, lng: 110.458176, dur: 60, hours: "15.00–22.00", note: "Viral TikTok Nov 2026; spot sunset di Piyungan.", viral: true },
   { id: "rolas-intimate", name: "Rolas Intimate Coffee", cat: "kopi", area: "Sleman", lat: -7.678958, lng: 110.4069131, dur: 60, hours: "08.00–22.00", note: "Viral TikTok Nov 2026; kafe sawah di Pakem.", viral: true },
   { id: "on-the-rock", name: "On The Rock Drini", cat: "alam", area: "Gunungkidul", lat: -8.1363125, lng: 110.5793125, dur: 90, hours: "07.00–22.00", note: "Viral TikTok Sep–Nov 2026; resto tebing Pantai Drini.", viral: true },
-  { id: "pictniq", name: "PictNiq Land", cat: "alam", area: "Gunungkidul", lat: -7.8415631, lng: 110.4845991, dur: 90, hours: "08.00–17.00", note: "Viral TikTok Nov 2026; taman foto di Ngoro-oro.", viral: true }
+  { id: "pictniq", name: "PictNiq Land", cat: "alam", area: "Gunungkidul", lat: -7.8415631, lng: 110.4845991, dur: 90, hours: "08.00–17.00", note: "Viral TikTok Nov 2026; taman foto di Ngoro-oro.", viral: true },
+
+  /* Rekomendasi kuliner liburan akhir tahun */
+  { id: "pulen-ponti", name: "Pulen & Kopi Ponti", cat: "kuliner", area: "Sambisari", lat: -7.7717336, lng: 110.4454718, dur: 45, hours: "±07.00–21.00", note: "Rekomendasi sarapan; Jl. Sambisari." },
+  { id: "warung-pojok-mbak-yuni", name: "Warung Pojok Mbak Yuni", cat: "kuliner", area: "Prawirotaman", lat: -7.787461, lng: 110.3702633, dur: 45, hours: "±06.00–15.00", note: "Rekomendasi sarapan; dekat Prawirotaman." },
+  { id: "soto-kridosono", name: "Soto Kridosono", cat: "kuliner", area: "Kotabaru", lat: -7.7860546, lng: 110.3763164, dur: 45, hours: "±06.00–14.00", note: "Rekomendasi sarapan; Jl. Juadi No.29, Kotabaru." },
+  { id: "soto-dalbe", name: "Soto Ayam Pak Dalbe", cat: "kuliner", area: "Kotabaru", lat: -7.7832387, lng: 110.3743403, dur: 45, hours: "±06.00–13.00", note: "Rekomendasi sarapan; Jl. Jend. Sudirman No.52." },
+  { id: "soto-kadipiro", name: "Soto Kadipiro", cat: "kuliner", area: "Godean", lat: -7.8006662, lng: 110.3462144, dur: 45, hours: "±06.00–21.00", note: "Rekomendasi sarapan; legendaris sejak 1921, Jl. Godean." },
+  { id: "gudeg-sagan", name: "Gudeg Sagan", cat: "kuliner", area: "Sagan", lat: -7.7778655, lng: 110.3796461, dur: 45, hours: "±06.00–22.00", note: "Rekomendasi sarapan; kawasan Sagan." },
+  { id: "nasi-tempong-mas-rio", name: "Nasi Tempong Warung Mas Rio", cat: "kuliner", area: "Sambisari", lat: -7.7717448, lng: 110.4466775, dur: 45, hours: "±10.00–21.00", note: "Rekomendasi makan siang & malam; Jl. Sambisari." },
+  { id: "legit-dapur-kebun", name: "Legit Dapur dan Kebun", cat: "kuliner", area: "Sleman", lat: -7.735519, lng: 110.3991977, dur: 60, hours: "±08.00–21.00", note: "Rekomendasi makan siang; konsep dapur & kebun." },
+  { id: "racikan-resto", name: "Racikan Resto", cat: "kuliner", area: "Kota", lat: -7.791657, lng: 110.387183, dur: 60, hours: "±08.00–22.00", note: "Rekomendasi makan siang; Resto Racikan & Kopi Ponti." },
+  { id: "dapur-manado", name: "Dapur Manado", cat: "kuliner", area: "Kota", lat: -7.7912846, lng: 110.3848276, dur: 60, hours: "±10.00–21.00", note: "Rekomendasi makan siang; masakan Manado." },
+  { id: "roka-ramen", name: "Roka Ramen", cat: "kuliner", area: "Mergangsan", lat: -7.8173525, lng: 110.3812194, dur: 45, hours: "±10.00–22.00", note: "Rekomendasi makan siang; ramen." },
+  { id: "los-ciken", name: "LOS CIKEN - Jakal", cat: "kuliner", area: "Jakal", lat: -7.7636024, lng: 110.3779786, dur: 45, hours: "±10.00–22.00", note: "Rekomendasi makan siang; tersedia GoFood (cabang Jakal)." },
+  { id: "ayam-tojoyo", name: "Ayam Goreng Tojoyo 3", cat: "kuliner", area: "Gejayan", lat: -7.7829566, lng: 110.386623, dur: 45, hours: "±10.00–21.00", note: "Rekomendasi makan siang; cabang Gejayan." },
+  { id: "yammie-patuk", name: "Yammie Pathuk", cat: "kuliner", area: "Pathuk", lat: -7.7932706, lng: 110.3582542, dur: 45, hours: "±08.00–20.00", note: "Rekomendasi makan siang; mie pipih khas Pathuk." },
+  { id: "pawon-tempuran", name: "Pawon Tempuran by Toto Dahar", cat: "kuliner", area: "Sleman", lat: -7.7255205, lng: 110.401684, dur: 60, hours: "±10.00–22.00", note: "Rekomendasi makan malam; masakan Jawa." },
+  { id: "gudeg-bu-tekluk", name: "Gudeg Bromo Bu Tekluk", cat: "kuliner", area: "Sagan", lat: -7.7737295, lng: 110.3895916, dur: 45, hours: "±06.00–21.00", note: "Rekomendasi makan malam; gudeg Bromo." },
+  { id: "gudeg-mercon-yuyah", name: "Gudeg Mercon Yu Yah", cat: "kuliner", area: "Kota", lat: -7.7619542, lng: 110.3615875, dur: 60, hours: "±17.00–24.00", note: "Rekomendasi makan malam; gudeg pedas." }
 ];
 
 window.DEFAULT_STATE = {

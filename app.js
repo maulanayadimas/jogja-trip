@@ -165,7 +165,24 @@
     canopea: { ticket: [0, 0], food: [30000, 60000] },
     "vindotys": { ticket: [0, 0], food: [50000, 100000] },
     "caffe-kotagede": { ticket: [0, 0], food: [25000, 50000] },
-    prana: { ticket: [75000, 150000], food: [0, 0] }
+    prana: { ticket: [75000, 150000], food: [0, 0] },
+    "pulen-ponti": { ticket: [0, 0], food: [20000, 45000] },
+    "warung-pojok-mbak-yuni": { ticket: [0, 0], food: [10000, 25000] },
+    "soto-kridosono": { ticket: [0, 0], food: [15000, 30000] },
+    "soto-dalbe": { ticket: [0, 0], food: [20000, 35000] },
+    "soto-kadipiro": { ticket: [0, 0], food: [20000, 35000] },
+    "gudeg-sagan": { ticket: [0, 0], food: [20000, 40000] },
+    "nasi-tempong-mas-rio": { ticket: [0, 0], food: [20000, 40000] },
+    "legit-dapur-kebun": { ticket: [0, 0], food: [30000, 75000] },
+    "racikan-resto": { ticket: [0, 0], food: [30000, 60000] },
+    "dapur-manado": { ticket: [0, 0], food: [30000, 70000] },
+    "roka-ramen": { ticket: [0, 0], food: [30000, 60000] },
+    "los-ciken": { ticket: [0, 0], food: [20000, 40000] },
+    "ayam-tojoyo": { ticket: [0, 0], food: [25000, 50000] },
+    "yammie-patuk": { ticket: [0, 0], food: [15000, 30000] },
+    "pawon-tempuran": { ticket: [0, 0], food: [30000, 75000] },
+    "gudeg-bu-tekluk": { ticket: [0, 0], food: [20000, 40000] },
+    "gudeg-mercon-yuyah": { ticket: [0, 0], food: [25000, 50000] }
   };
 
   const CUSTOM_KEY = "jogja-custom-places-v1";
