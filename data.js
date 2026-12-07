@@ -80,6 +80,8 @@ window.DEFAULT_STATE = {
     lat: -7.7906912,
     lng: 110.3877051
   },
+  transportMode: "motor",
+  travelers: 2,
   days: [
     {
       date: "2026-12-23",

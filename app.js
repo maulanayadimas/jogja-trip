@@ -1665,10 +1665,10 @@
   function printRowsFor(comp) {
     return comp.items.map(it => {
       if (it.type === "return") {
-        return `<tr><td class="time">${fmtTime(it.arrive)}</td><td>Kembali ke titik awal</td><td>—</td><td class="num">${fmtDist(it.dist)} · ${it.drive} mnt</td><td></td></tr>`;
+        return `<tr><td class="time">${fmtTime(it.arrive)}</td><td>Kembali ke titik awal</td><td>—</td><td class="num">${fmtDist(it.dist)} · ${it.drive} mnt</td><td>—</td><td></td></tr>`;
       }
       if (it.type === "break") {
-        return `<tr><td class="time">${fmtTime(it.arrive)}–${fmtTime(it.depart)}</td><td>${esc(it.label)}</td><td>${it.depart - it.arrive} mnt</td><td>—</td><td></td></tr>`;
+        return `<tr><td class="time">${fmtTime(it.arrive)}–${fmtTime(it.depart)}</td><td>${esc(it.label)}</td><td>${it.depart - it.arrive} mnt</td><td>—</td><td>—</td><td></td></tr>`;
       }
       const p = it.place;
       const legT = transportLegCost(it.dist);
@@ -1677,6 +1677,7 @@
         <td>${esc(p.name)}${it.stop.opt ? " (opsional)" : ""}${p.approx ? " *" : ""}</td>
         <td>${it.dur} mnt</td>
         <td class="num">${fmtDist(it.dist)} · ${it.drive} mnt</td>
+        <td>${esc(costText(p))} · transport ${fmtRange(legT * 0.9, legT * 1.1)}</td>
         <td>${esc(p.area)} · ${esc(p.hours)}</td>
       </tr>`;
     }).join("");
@@ -1692,8 +1693,8 @@
         <h2>${esc(dayLabel(day))}</h2>
         <p class="print-meta">${n} tempat · mulai ${fmtTime(parseTime(day.start))} · selesai ${fmtTime(comp.end)} · ${fmtDist(comp.totalDist)} · ${fmtDur(comp.totalDrive)} berkendara</p>
         <table class="print-table">
-          <thead><tr><th>Jam</th><th>Tempat</th><th>Durasi</th><th>Jarak</th><th>Catatan</th></tr></thead>
-          <tbody>${printRowsFor(comp) || `<tr><td colspan="5">Belum ada tempat.</td></tr>`}</tbody>
+          <thead><tr><th>Jam</th><th>Tempat</th><th>Durasi</th><th>Jarak</th><th>Biaya</th><th>Catatan</th></tr></thead>
+          <tbody>${printRowsFor(comp) || `<tr><td colspan="6">Belum ada tempat.</td></tr>`}</tbody>
         </table>
       </section>`;
     }).join("");
@@ -1703,7 +1704,8 @@
       <h1>Jogja, 23–28 Desember 2026</h1>
       <p class="print-sub">
         Titik awal: ${esc(state.base.name)} · ${data.placeCount} tempat · ${fmtDist(data.totalDist)} · ${fmtDur(data.totalDrive)} berkendara<br>
-        Mulai ${esc(firstLabel)} pukul ${fmtTime(data.start)} · selesai ${esc(lastLabel)} pukul ${fmtTime(data.end)}
+        Mulai ${esc(firstLabel)} pukul ${fmtTime(data.start)} · selesai ${esc(lastLabel)} pukul ${fmtTime(data.end)}<br>
+        Estimasi per orang: ${esc(costSummaryText())}
       </p>
       ${hasApprox ? '<p class="print-legend">* Lokasi perkiraan: koordinat belum terverifikasi. Cek/geser pin di aplikasi sebelum berangkat.</p>' : ""}
     </header>
@@ -1781,7 +1783,11 @@
       doc.text(pdfSafe(`Titik awal: ${state.base.name}  |  ${data.placeCount} tempat  |  ${fmtDist(data.totalDist)}  |  ${fmtDur(data.totalDrive)} berkendara`), M, y);
       y += 4.4;
       doc.text(pdfSafe(`Mulai ${dayLabel(data.firstDay)} pukul ${fmtTime(data.start)}  |  selesai ${dayLabel(data.lastDay)} pukul ${fmtTime(data.end)}`), M, y);
-      y += 4;
+      y += 4.4;
+      const costLine = doc.splitTextToSize(pdfSafe(`Estimasi per orang: ${costSummaryText()}`), 210 - 2 * M);
+      doc.text(costLine, M, y);
+      y += costLine.length * 4;
+      y += 1;
       doc.setDrawColor(220, 210, 195);
       doc.setLineWidth(0.3);
       doc.line(M, y, 210 - M, y);
@@ -1810,10 +1816,10 @@
 
         const rows = comp.items.map(it => {
           if (it.type === "return") {
-            return [fmtTime(it.arrive), "Kembali ke titik awal", "-", `${fmtDist(it.dist)} | ${it.drive} mnt`, ""];
+            return [fmtTime(it.arrive), "Kembali ke titik awal", "-", `${fmtDist(it.dist)} | ${it.drive} mnt`, "-", ""];
           }
           if (it.type === "break") {
-            return [`${fmtTime(it.arrive)}-${fmtTime(it.depart)}`, pdfSafe(it.label), `${it.depart - it.arrive} mnt`, "-", ""];
+            return [`${fmtTime(it.arrive)}-${fmtTime(it.depart)}`, pdfSafe(it.label), `${it.depart - it.arrive} mnt`, "-", "-", ""];
           }
           const p = it.place;
           const name = pdfSafe(p.name) + (it.stop.opt ? " (opsional)" : "") + (p.approx ? " *" : "");
@@ -1823,6 +1829,7 @@
             name,
             `${it.dur} mnt`,
             `${fmtDist(it.dist)} | ${it.drive} mnt`,
+            pdfSafe(`${costText(p)} | transport ${fmtRange(legT * 0.9, legT * 1.1)}`),
             pdfSafe(`${p.area} | ${p.hours}`)
           ];
         });
@@ -1837,7 +1844,7 @@
 
         doc.autoTable({
           startY: y,
-          head: [["Jam", "Tempat", "Durasi", "Jarak", "Catatan"]],
+          head: [["Jam", "Tempat", "Durasi", "Jarak", "Biaya", "Catatan"]],
           body: rows,
           theme: "plain",
           margin: { left: M, right: M, bottom: 20 },
@@ -1854,11 +1861,12 @@
           headStyles: { fillColor: [180, 82, 44], textColor: 255, fontStyle: "bold", fontSize: 7.4, cellPadding: 1.8 },
           alternateRowStyles: { fillColor: [251, 247, 240] },
           columnStyles: {
-            0: { cellWidth: 24 },
-            1: { cellWidth: 52 },
-            2: { cellWidth: 16 },
-            3: { cellWidth: 27 },
-            4: { cellWidth: "auto" }
+            0: { cellWidth: 21 },
+            1: { cellWidth: 43 },
+            2: { cellWidth: 13 },
+            3: { cellWidth: 24 },
+            4: { cellWidth: 32 },
+            5: { cellWidth: "auto" }
           }
         });
         y = doc.lastAutoTable.finalY + 8;
