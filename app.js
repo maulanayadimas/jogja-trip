@@ -70,15 +70,18 @@
 
     /* viral Sep–Des 2026 */
     "kebun-amarilis": [420, 1020],
-    "lalawuh-sunda": [600, 1320],
-    "jiwa-jawi": [600, 1320],
-    "pasar-prawirotaman": [360, 1320],
-    "cikstik": [600, 1320],
     "teras-menoreh": [480, 1260],
     "pantai-glagah": [0, 1440],
-    "omah-kopi": [420, 1380],
-    "menoreh-view": [480, 1260],
-    "tinitah-alam": [480, 1080]
+    "ibarbo-park": [540, 1260],
+    "tumpeng-menoreh": [0, 1440],
+    "wonderville": [540, 1260],
+    "oase-malioboro": [600, 1320],
+    "blue-butter": [600, 1320],
+    "stonehenge": [450, 1020],
+    "titik-tentram": [900, 1320],
+    "rolas-intimate": [480, 1320],
+    "on-the-rock": [420, 1320],
+    "pictniq": [480, 1020]
   };
 
   const CUSTOM_KEY = "jogja-custom-places-v1";

@@ -60,15 +60,18 @@ window.PLACES = [
 
   /* Viral TikTok/Threads, Sep–Des 2026 */
   { id: "kebun-amarilis", name: "Taman Bunga Amarilis", cat: "alam", area: "Patuk", lat: -7.8563245, lng: 110.4991167, dur: 60, hours: "±07.00–17.00", note: "Viral TikTok Nov 2026; mekar setahun sekali.", viral: true },
-  { id: "lalawuh-sunda", name: "Lalawuh Sunda Resto", cat: "kuliner", area: "Tugu", lat: -7.7800674, lng: 110.3502119, dur: 75, hours: "±10.00–22.00", note: "Viral TikTok Sep–Nov 2026; kolam bunga & kano gratis.", viral: true },
-  { id: "jiwa-jawi", name: "Jiwa Jawi", cat: "kuliner", area: "Bantul", lat: -7.8399011, lng: 110.2931369, dur: 75, hours: "±10.00–22.00", note: "Viral TikTok Nov 2026; resto di tengah hutan.", viral: true },
-  { id: "pasar-prawirotaman", name: "Pasar Prawirotaman", cat: "kuliner", area: "Prawirotaman", lat: -7.8201063, lng: 110.3682079, dur: 60, hours: "±06.00–22.00", note: "Viral TikTok Nov 2026; rooftop kuliner & jajanan pasar.", viral: true },
-  { id: "cikstik", name: "Cikstik Chicken Steak", cat: "kuliner", area: "Kotabaru", lat: -7.7835613, lng: 110.3724915, dur: 45, hours: "±10.00–22.00", note: "Viral TikTok Nov 2026; chicken steak dekat Tugu.", viral: true },
   { id: "teras-menoreh", name: "Teras Menoreh", cat: "alam", area: "Kulon Progo", lat: -7.7148918, lng: 110.2166556, dur: 75, hours: "±08.00–21.00", note: "Viral Threads & TikTok Nov 2026; kopi/resto view Menoreh.", viral: true },
   { id: "pantai-glagah", name: "Pantai Glagah", cat: "alam", area: "Kulon Progo", lat: -7.9119427, lng: 110.0647339, dur: 90, hours: "24 jam", note: "Viral Threads Nov 2026; ramai hingga malam.", viral: true },
-  { id: "omah-kopi", name: "Omah Kopi Omah S'dulur", cat: "kopi", area: "Kota", lat: -7.7783744, lng: 110.3688157, dur: 45, hours: "±07.00–23.00", note: "Viral Threads Nov 2026; kopi durian legendaris.", viral: true },
-  { id: "menoreh-view", name: "Menoreh View", cat: "alam", area: "Kulon Progo", lat: -7.7495409, lng: 110.2060647, dur: 60, hours: "±08.00–21.00", note: "Viral Threads Nov 2026; panorama Menoreh.", viral: true },
-  { id: "tinitah-alam", name: "Tinitah Alam", cat: "alam", area: "Kulon Progo", lat: -7.7432698, lng: 110.1912207, dur: 60, hours: "±08.00–18.00", note: "Viral Threads Des 2026; spot alam Girimulyo.", viral: true }
+  { id: "ibarbo-park", name: "Ibarbo Park", cat: "alam", area: "Sleman", lat: -7.6850212, lng: 110.3389997, dur: 120, hours: "09.00–21.00", note: "Viral TikTok 180K likes; taman kota bertema kartun.", viral: true },
+  { id: "tumpeng-menoreh", name: "Tumpeng Menoreh", cat: "alam", area: "Kulon Progo", lat: -7.6473461, lng: 110.1439892, dur: 90, hours: "24 jam", note: "Viral TikTok Nov 2026; mountain coaster & kebun teh Nglinggo.", viral: true },
+  { id: "wonderville", name: "Wonderville Kville", cat: "alam", area: "Kaliurang", lat: -7.6223125, lng: 110.4134375, dur: 90, hours: "±09.00–21.00", note: "Viral TikTok Nov 2026; playground baru di Kville Kaliurang.", viral: true },
+  { id: "oase-malioboro", name: "OASE Malioboro", cat: "budaya", area: "Malioboro", lat: -7.7883752, lng: 110.3667647, dur: 75, hours: "±10.00–22.00", note: "Viral TikTok Nov 2026; atraksi seni-budaya-teknologi Malioboro.", viral: true },
+  { id: "blue-butter", name: "Blue Butter Malioboro", cat: "kuliner", area: "Malioboro", lat: -7.7913149, lng: 110.3613635, dur: 45, hours: "±10.00–22.00", note: "Viral TikTok Okt 2026; pastry & kucing raksasa dekat Malioboro.", viral: true },
+  { id: "stonehenge", name: "Stonehenge Yogyakarta", cat: "alam", area: "Sleman", lat: -7.6024184, lng: 110.4474119, dur: 45, hours: "07.30–17.00", note: "Viral TikTok Nov 2026; spot foto ala Stonehenge di Cangkringan.", viral: true },
+  { id: "titik-tentram", name: "Titik Tentram", cat: "alam", area: "Bantul", lat: -7.849112, lng: 110.458176, dur: 60, hours: "15.00–22.00", note: "Viral TikTok Nov 2026; spot sunset di Piyungan.", viral: true },
+  { id: "rolas-intimate", name: "Rolas Intimate Coffee", cat: "kopi", area: "Sleman", lat: -7.678958, lng: 110.4069131, dur: 60, hours: "08.00–22.00", note: "Viral TikTok Nov 2026; kafe sawah di Pakem.", viral: true },
+  { id: "on-the-rock", name: "On The Rock Drini", cat: "alam", area: "Gunungkidul", lat: -8.1363125, lng: 110.5793125, dur: 90, hours: "07.00–22.00", note: "Viral TikTok Sep–Nov 2026; resto tebing Pantai Drini.", viral: true },
+  { id: "pictniq", name: "PictNiq Land", cat: "alam", area: "Gunungkidul", lat: -7.8415631, lng: 110.4845991, dur: 90, hours: "08.00–17.00", note: "Viral TikTok Nov 2026; taman foto di Ngoro-oro.", viral: true }
 ];
 
 window.DEFAULT_STATE = {
