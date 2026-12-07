@@ -289,44 +289,77 @@
     return { ticket, food, stops };
   }
 
+  function transportPerDay(day, comp, mode, travelers) {
+    const km = comp.totalDist / 1000;
+    const stops = day.stops.filter(s => !s.break).length;
+    const vehicles = mode.capacity === 1 ? travelers : Math.ceil(travelers / mode.capacity);
+    if (mode.online) {
+      const legs = stops + (day.returnToBase ? 1 : 0);
+      return mode.capacity === 1
+        ? (km * mode.perKm + mode.base * legs) * travelers
+        : (km * mode.perKm + mode.base * legs) * vehicles;
+    }
+    return km * mode.perKm * vehicles + (mode.daily || 0) * vehicles + (mode.parking || 0) * vehicles;
+  }
+
   function planTransport() {
     const mode = TRANSPORT_MODES[state.transportMode] || TRANSPORT_MODES.motor;
     const travelers = Math.min(8, Math.max(1, parseInt(state.travelers, 10) || 2));
     const days = state.days.length;
     let dist = 0;
     let stops = 0;
+    let total = 0;
     state.days.forEach(day => {
-      const c = computeDay(day);
-      dist += c.totalDist / 1000;
+      const comp = computeDay(day);
+      dist += comp.totalDist / 1000;
       stops += day.stops.filter(s => !s.break).length;
+      total += transportPerDay(day, comp, mode, travelers);
     });
     const vehicles = mode.capacity === 1 ? travelers : Math.ceil(travelers / mode.capacity);
-    let total;
-    if (mode.online) {
-      const legs = stops + days;
-      total = mode.capacity === 1
-        ? dist * mode.perKm * travelers + mode.base * legs * travelers
-        : dist * mode.perKm + mode.base * legs * vehicles;
-    } else {
-      total = dist * mode.perKm + (mode.daily || 0) * days * vehicles + (mode.parking || 0) * days * vehicles;
-    }
     return { mode, travelers, days, stops, dist, vehicles, total, perPerson: total / travelers };
   }
 
-  function transportLegCost(meters) {
+  function dayCosts(day) {
+    const comp = computeDay(day);
+    const ticket = [0, 0], food = [0, 0];
+    day.stops.forEach(st => {
+      if (st.break) return;
+      const p = PLACE_BY_ID[st.id];
+      if (!p) return;
+      const c = placeCost(p);
+      ticket[0] += +c.ticket[0] || 0;
+      ticket[1] += +c.ticket[1] || 0;
+      food[0] += +c.food[0] || 0;
+      food[1] += +c.food[1] || 0;
+    });
+    const mode = TRANSPORT_MODES[state.transportMode] || TRANSPORT_MODES.motor;
+    const travelers = Math.min(8, Math.max(1, parseInt(state.travelers, 10) || 2));
+    const transportTotal = transportPerDay(day, comp, mode, travelers);
+    const tp = transportTotal / travelers;
+    return {
+      ticket,
+      food,
+      transport: [tp * 0.9, tp * 1.1],
+      total: [ticket[0] + food[0] + tp * 0.9, ticket[1] + food[1] + tp * 1.1],
+      transportTotal,
+      travelers
+    };
+  }
+
+  function transportLegCost(meters, day, comp) {
     const mode = TRANSPORT_MODES[state.transportMode] || TRANSPORT_MODES.motor;
     const travelers = Math.min(8, Math.max(1, parseInt(state.travelers, 10) || 2));
     const km = Math.max(0, meters / 1000);
     const vehicles = mode.capacity === 1 ? travelers : Math.ceil(travelers / mode.capacity);
-    let total;
     if (mode.online) {
-      total = mode.capacity === 1
+      const total = mode.capacity === 1
         ? (km * mode.perKm + mode.base) * travelers
         : (km * mode.perKm + mode.base) * vehicles;
-    } else {
-      total = km * mode.perKm * vehicles + (mode.parking || 0) * vehicles;
+      return total / travelers;
     }
-    return total / travelers;
+    const stops = Math.max(1, (day?.stops || []).filter(s => !s.break).length);
+    const dailyFixed = ((mode.daily || 0) + (mode.parking || 0)) * vehicles;
+    return (km * mode.perKm * vehicles + dailyFixed / stops) / travelers;
   }
 
   function costSummaryText() {
@@ -346,6 +379,16 @@
     ];
     const opts = Object.entries(TRANSPORT_MODES).map(([key, m]) =>
       `<option value="${key}" ${state.transportMode === key ? "selected" : ""}>${m.label}</option>`).join("");
+    const dayRows = state.days.map(day => {
+      const dc = dayCosts(day);
+      return `<div class="daycost-row">
+        <div class="day">${dayChipLabel(day)}</div>
+        <div data-label="Tiket">${fmtRange(dc.ticket[0], dc.ticket[1])}</div>
+        <div data-label="F&B">${fmtRange(dc.food[0], dc.food[1])}</div>
+        <div data-label="Transport">${fmtRange(dc.transport[0], dc.transport[1])}</div>
+        <div class="total" data-label="Total">${fmtRange(dc.total[0], dc.total[1])}</div>
+      </div>`;
+    }).join("");
     return `<section class="costcard">
       <div class="costhead">
         <div><p class="eyebrow">Estimasi biaya</p><h3>Per orang</h3></div>
@@ -360,6 +403,12 @@
         <div><b>${fmtRange(c.food[0], c.food[1])}</b><span>Makan & ngopi</span></div>
         <div><b>${fmtRange(tp[0], tp[1])}</b><span>Transport / orang</span></div>
         <div><b>${fmtRange(total[0], total[1])}</b><span>Total / orang</span></div>
+      </div>
+      <div class="daycosts">
+        <div class="daycost-grid">
+          <div class="daycost-row head"><div>Hari</div><div>Tiket</div><div>F&B</div><div>Transport</div><div>Total</div></div>
+          ${dayRows}
+        </div>
       </div>
       <p class="costnote">${t.mode.label} · ${fmtRange(t.total * 0.9, t.total * 1.1)} untuk ${t.vehicles} kendaraan · ${t.dist.toLocaleString("id-ID", { maximumFractionDigits: 1 })} km. ${t.mode.note}</p>
       <p class="costnote">Belum termasuk penginapan, belanja, dan biaya tak terduga. Estimasi harga Desember 2026.</p>
@@ -674,6 +723,7 @@
   function renderPlan() {
     const day = state.days[activeDay];
     const comp = computeDay(day);
+    const dc = dayCosts(day);
     const nStops = day.stops.filter(s => !s.break).length;
     const items = comp.items;
 
@@ -733,7 +783,7 @@
                 </h3>
                 <p class="meta">${CATS[p.cat]?.label || p.cat} · ${esc(p.area)} · ${esc(p.hours)}</p>
                 ${p.note ? `<p class="note">${esc(p.note)}</p>` : ""}
-                <p class="costline">${esc(costText(p))} · transport ≈ ${fmtRange(transportLegCost(it.dist) * 0.9, transportLegCost(it.dist) * 1.1)}</p>
+                <p class="costline">${esc(costText(p))} · transport ≈ ${fmtRange(transportLegCost(it.dist, day, comp) * 0.9, transportLegCost(it.dist, day, comp) * 1.1)}</p>
               </div>
               <div class="stop-actions">
                 <button data-act="up" aria-label="Naikkan" title="Naikkan urutan" ${it.stopIndex === 0 ? "disabled" : ""}>↑</button>
@@ -763,6 +813,7 @@
         <div><b>${fmtDur(comp.totalDrive)}</b>berkendara</div>
         <div><b>${nStops}</b>tempat</div>
         <div><b>±${fmtTime(comp.end)}</b>perkiraan selesai</div>
+        <div class="daycostline">Estimasi hari ini: tiket <b>${fmtRange(dc.ticket[0], dc.ticket[1])}</b> · F&B <b>${fmtRange(dc.food[0], dc.food[1])}</b> · transport <b>${fmtRange(dc.transport[0], dc.transport[1])}</b> · total <b>${fmtRange(dc.total[0], dc.total[1])}</b>/orang</div>
       </div>
       ${renderCostCard()}
       <div class="resetrow"><button type="button" id="resetBtn">Kembalikan rencana awal</button></div>`;
@@ -1662,7 +1713,7 @@
       .replace(/…/g, "...");
   }
 
-  function printRowsFor(comp) {
+  function printRowsFor(comp, day) {
     return comp.items.map(it => {
       if (it.type === "return") {
         return `<tr><td class="time">${fmtTime(it.arrive)}</td><td>Kembali ke titik awal</td><td>—</td><td class="num">${fmtDist(it.dist)} · ${it.drive} mnt</td><td>—</td><td></td></tr>`;
@@ -1671,7 +1722,7 @@
         return `<tr><td class="time">${fmtTime(it.arrive)}–${fmtTime(it.depart)}</td><td>${esc(it.label)}</td><td>${it.depart - it.arrive} mnt</td><td>—</td><td>—</td><td></td></tr>`;
       }
       const p = it.place;
-      const legT = transportLegCost(it.dist);
+      const legT = transportLegCost(it.dist, day, comp);
       return `<tr>
         <td class="time">${fmtTime(it.arrive)}–${fmtTime(it.depart)}</td>
         <td>${esc(p.name)}${it.stop.opt ? " (opsional)" : ""}${p.approx ? " *" : ""}</td>
@@ -1689,12 +1740,14 @@
     const lastLabel = dayLabel(data.lastDay);
     const days = data.days.map(({ day, comp }) => {
       const n = day.stops.filter(s => !s.break).length;
+      const dc = dayCosts(day);
       return `<section class="print-day">
         <h2>${esc(dayLabel(day))}</h2>
         <p class="print-meta">${n} tempat · mulai ${fmtTime(parseTime(day.start))} · selesai ${fmtTime(comp.end)} · ${fmtDist(comp.totalDist)} · ${fmtDur(comp.totalDrive)} berkendara</p>
+        <p class="print-daycost">Biaya: tiket ${fmtRange(dc.ticket[0], dc.ticket[1])} · F&B ${fmtRange(dc.food[0], dc.food[1])} · transport ${fmtRange(dc.transport[0], dc.transport[1])} · total ${fmtRange(dc.total[0], dc.total[1])}/orang</p>
         <table class="print-table">
           <thead><tr><th>Jam</th><th>Tempat</th><th>Durasi</th><th>Jarak</th><th>Biaya</th><th>Catatan</th></tr></thead>
-          <tbody>${printRowsFor(comp) || `<tr><td colspan="6">Belum ada tempat.</td></tr>`}</tbody>
+          <tbody>${printRowsFor(comp, day) || `<tr><td colspan="6">Belum ada tempat.</td></tr>`}</tbody>
         </table>
       </section>`;
     }).join("");
@@ -1812,7 +1865,11 @@
         doc.setFontSize(8.2);
         doc.setTextColor(115, 105, 92);
         doc.text(pdfSafe(`${n} tempat  |  mulai ${fmtTime(parseTime(day.start))}  |  selesai ${fmtTime(comp.end)}  |  ${fmtDist(comp.totalDist)}  |  ${fmtDur(comp.totalDrive)} berkendara`), M, y + 4.3);
-        y += 8;
+        const dc = dayCosts(day);
+        doc.setFontSize(7.3);
+        doc.setTextColor(140, 110, 70);
+        doc.text(pdfSafe(`Biaya: tiket ${fmtRange(dc.ticket[0], dc.ticket[1])} | F&B ${fmtRange(dc.food[0], dc.food[1])} | transport ${fmtRange(dc.transport[0], dc.transport[1])} | total ${fmtRange(dc.total[0], dc.total[1])}/orang`), M, y + 8.2);
+        y += 12;
 
         const rows = comp.items.map(it => {
           if (it.type === "return") {
@@ -1823,7 +1880,7 @@
           }
           const p = it.place;
           const name = pdfSafe(p.name) + (it.stop.opt ? " (opsional)" : "") + (p.approx ? " *" : "");
-          const legT = transportLegCost(it.dist);
+          const legT = transportLegCost(it.dist, day, comp);
           return [
             `${fmtTime(it.arrive)}-${fmtTime(it.depart)}`,
             name,
