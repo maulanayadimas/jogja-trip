@@ -90,7 +90,8 @@ window.PLACES = [
   { id: "yammie-patuk", name: "Yammie Pathuk", cat: "kuliner", area: "Pathuk", lat: -7.7932706, lng: 110.3582542, dur: 45, hours: "±08.00–20.00", note: "Rekomendasi makan siang; mie pipih khas Pathuk." },
   { id: "pawon-tempuran", name: "Pawon Tempuran by Toto Dahar", cat: "kuliner", area: "Sleman", lat: -7.7255205, lng: 110.401684, dur: 60, hours: "±10.00–22.00", note: "Rekomendasi makan malam; masakan Jawa." },
   { id: "gudeg-bu-tekluk", name: "Gudeg Bromo Bu Tekluk", cat: "kuliner", area: "Sagan", lat: -7.7737295, lng: 110.3895916, dur: 45, hours: "±06.00–21.00", note: "Rekomendasi makan malam; gudeg Bromo." },
-  { id: "gudeg-mercon-yuyah", name: "Gudeg Mercon Yu Yah", cat: "kuliner", area: "Kota", lat: -7.7619542, lng: 110.3615875, dur: 60, hours: "±17.00–24.00", note: "Rekomendasi makan malam; gudeg pedas." }
+  { id: "gudeg-mercon-yuyah", name: "Gudeg Mercon Yu Yah", cat: "kuliner", area: "Kota", lat: -7.7619542, lng: 110.3615875, dur: 60, hours: "±17.00–24.00", note: "Rekomendasi makan malam; gudeg pedas." },
+  { id: "sate-klatak-mbah-joyo", name: "Sate Klatak Mbah Joyo Palagan", cat: "kuliner", area: "Palagan", lat: -7.708846, lng: 110.3858275, dur: 45, hours: "±11.00–22.00", note: "Rekomendasi makan siang/malam; Jl. Palagan KM 10, Ngaglik." }
 ];
 
 window.DEFAULT_STATE = {

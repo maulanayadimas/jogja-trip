@@ -182,7 +182,8 @@
     "yammie-patuk": { ticket: [0, 0], food: [15000, 30000] },
     "pawon-tempuran": { ticket: [0, 0], food: [30000, 75000] },
     "gudeg-bu-tekluk": { ticket: [0, 0], food: [20000, 40000] },
-    "gudeg-mercon-yuyah": { ticket: [0, 0], food: [25000, 50000] }
+    "gudeg-mercon-yuyah": { ticket: [0, 0], food: [25000, 50000] },
+    "sate-klatak-mbah-joyo": { ticket: [0, 0], food: [25000, 50000] }
   };
 
   const CUSTOM_KEY = "jogja-custom-places-v1";
@@ -1607,17 +1608,50 @@
     });
   }
 
+  function findPlaceByName(name) {
+    const norm = value => String(value).toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+    const target = norm(name);
+    if (!target) return null;
+    return PLACES.find(p => {
+      const candidate = norm(p.name);
+      return candidate === target || candidate.includes(target) || target.includes(candidate);
+    }) || null;
+  }
+
+  function applyGmapMatch(p) {
+    setGmapPoint(p.lat, p.lng, true);
+    $("#gmapName").value = p.name;
+    $("#gmapCat").value = p.cat;
+    $("#gmapDur").value = p.dur;
+    $("#gmapHours").value = p.hours;
+    const c = placeCost(p);
+    $("#gmapTicket").value = c.ticket[0] === c.ticket[1] ? c.ticket[0] : "";
+    $("#gmapFood").value = c.food[0] === c.food[1] ? c.food[0] : "";
+  }
+
   async function runGmapSearch() {
     const text = $("#gmapInput").value.trim();
     const status = $("#gmapStatus");
     const box = $("#gmapResults");
     if (!text) { status.textContent = "Tempel link/koordinat atau ketik nama tempat."; return; }
 
+    const known = !/^https?:/i.test(text) ? findPlaceByName(text) : null;
+    if (known) {
+      applyGmapMatch(known);
+      box.hidden = true;
+      status.textContent = `Tempat ada di daftar: ${known.name}`;
+      return;
+    }
+
     const coords = parseCoords(text);
     if (coords) {
-      setGmapPoint(coords[0], coords[1], true);
       const nm = parseMapsName(text);
-      if (nm && !$("#gmapName").value.trim()) $("#gmapName").value = nm;
+      const matched = nm ? findPlaceByName(nm) : null;
+      if (matched) applyGmapMatch(matched);
+      else {
+        setGmapPoint(coords[0], coords[1], true);
+        if (nm && !$("#gmapName").value.trim()) $("#gmapName").value = nm;
+      }
       box.hidden = true;
       status.textContent = `Koordinat terbaca: ${coords[0].toFixed(6)}, ${coords[1].toFixed(6)}`;
       return;
@@ -1632,14 +1666,25 @@
         const coords = (data.lat != null && data.lng != null) ? [data.lat, data.lng] : parseCoords(data.url || "");
 
         if (coords) {
-          setGmapPoint(coords[0], coords[1], true);
-          if (data.name && !$("#gmapName").value.trim()) $("#gmapName").value = data.name;
+          const matched = data.name ? findPlaceByName(data.name) : null;
+          if (matched) applyGmapMatch(matched);
+          else {
+            setGmapPoint(coords[0], coords[1], true);
+            if (data.name && !$("#gmapName").value.trim()) $("#gmapName").value = data.name;
+          }
           box.hidden = true;
           status.textContent = `Link terbaca: ${data.name || "lokasi"} (${coords[0].toFixed(5)}, ${coords[1].toFixed(5)})`;
           return;
         }
 
         if (data.name) {
+          const known = findPlaceByName(data.name);
+          if (known) {
+            applyGmapMatch(known);
+            box.hidden = true;
+            status.textContent = `Link terbaca: ${known.name}`;
+            return;
+          }
           const query = data.name.replace(/\s+(Jogja|Yogyakarta|DIY)$/i, "").trim() || data.name;
           $("#gmapInput").value = query;
           await runGmapSearch();
@@ -1688,6 +1733,18 @@
     const name = $("#gmapName").value.trim();
     if (!gmapPoint) { toast("Pilih lokasi dulu: klik peta atau tempel koordinat."); return; }
     if (!name) { toast("Isi nama tempatnya dulu."); $("#gmapName").focus(); return; }
+
+    const knownNow = findPlaceByName(name);
+    if (knownNow) {
+      const added = addPlace(knownNow.id, addDay, { silent: true });
+      $("#gmapDialog").close();
+      $("#addDialog").close();
+      render();
+      toast(added
+        ? `${knownNow.name} ditambahkan ke ${dayChipLabel(state.days[addDay])}.`
+        : "Tempat ini sudah ada di hari itu.");
+      return;
+    }
 
     const cat = $("#gmapCat").value || "lainnya";
     const dur = Math.max(10, Math.min(300, parseInt($("#gmapDur").value, 10) || 45));
