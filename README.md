@@ -17,6 +17,7 @@ Buka `http://127.0.0.1:8765`. Bisa juga dibuka langsung dari `index.html`, tetap
 - **Ubah urutan** — tombol naik/turun, hapus, atur durasi kunjungan, ubah jam mulai, ubah jam selesai, dan opsi pulang ke titik awal.
 - **Jam selesai** — bisa diatur per hari. Aplikasi menggeser jam mulai agar target selesai tercapai; jika terhalang jam buka/durasi, muncul peringatan.
 - **Optimalkan urutan** — nearest-neighbour + 2-opt dengan objektif waktu selesai, memperhitungkan jam buka.
+- **Jelajahi** — 86 tempat: 30 tempat dari daftar awal + 25 tempat terkenal + 13 tempat viral (TikTok/Threads Sep–Des 2026) + 18 rekomendasi kuliner (sarapan, makan siang, makan malam). Filter kategori/**Viral**, pencarian, jarak dari titik awal, dan tambah ke hari mana pun.
 - **Ubah titik awal** — cari alamat, klik peta, atau isi koordinat. Semua jarak dan jam langsung dihitung ulang.
 - **Ekspor PDF** — unduh A4 berisi semua hari, jam mulai–selesai tiap tempat, jarak, dan catatan. Ada juga opsi cetak langsung sebagai fallback.
 - **Link Google pendek** — `share.google` dan `maps.app.goo.gl` dibaca lewat serverless function `/api/resolve` di Vercel (aman dari CORS), lalu dicocokkan ke tempat/koordinat.
