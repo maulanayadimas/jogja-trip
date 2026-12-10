@@ -465,6 +465,10 @@ h1 {
 }
 .meta { color: var(--muted); font-size: 12.5px; margin-top: 2px; }
 .note { color: var(--muted); font-size: 12.5px; margin-top: 6px; }
+.addr { color: var(--muted); font-size: 12px; margin-top: 2px; }
+.maps-link { display: inline-block; color: var(--accent); font-size: 12px; font-weight: 600; margin-top: 5px; text-decoration: none; }
+.maps-link:hover { text-decoration: underline; }
+.stop[data-maps], .place[data-maps] { cursor: pointer; }
 .costline { color: #8a6a1f; font-size: 12px; margin-top: 6px; font-weight: 550; }
 .add-cost { display: block; color: #8a6a1f; font-size: 11px; margin-top: 2px; }
 
@@ -771,6 +775,7 @@ h1 {
 .gmap-status { font-size: 12px; color: var(--muted); line-height: 1.4; }
 .gmap-status a { color: var(--accent); font-weight: 600; }
 .gmap-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+.gmap-fields .gmap-address { grid-column: 1 / -1; }
 .gmap-fields .field input, .gmap-fields .field select { width: 100%; }
 .field select {
   border: 1px solid var(--line);

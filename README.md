@@ -20,8 +20,8 @@ Buka `http://127.0.0.1:8765`. Bisa juga dibuka langsung dari `index.html`, tetap
 - **Jelajahi** — 86 tempat: 30 tempat dari daftar awal + 25 tempat terkenal + 13 tempat viral (TikTok/Threads Sep–Des 2026) + 18 rekomendasi kuliner (sarapan, makan siang, makan malam). Filter kategori/**Viral**, pencarian, jarak dari titik awal, dan tambah ke hari mana pun.
 - **Ubah titik awal** — cari alamat, klik peta, atau isi koordinat. Semua jarak dan jam langsung dihitung ulang.
 - **Ekspor PDF** — unduh A4 berisi semua hari, jam mulai–selesai tiap tempat, jarak, dan catatan. Ada juga opsi cetak langsung sebagai fallback.
-- **Link Google pendek** — `share.google` dan `maps.app.goo.gl` dibaca lewat serverless function `/api/resolve` di Vercel (aman dari CORS), lalu dicocokkan ke tempat/koordinat.
-- **Peta** — rute jalan per hari (MapLibre GL JS + OpenFreeMap + OSRM), peta semua tempat, dan tombol “Semua titik”.
+- **Link Google pendek** — `share.google` dan `maps.app.goo.gl` dibaca lewat serverless function `/api/resolve` di Vercel (aman dari CORS), lalu dicocokkan ke tempat/koordinat. Nama, koordinat, dan alamat ikut terbaca.
+- **Peta** — rute jalan per hari (MapLibre GL JS + OpenFreeMap + OSRM), peta semua tempat, dan tombol “Semua titik”. Klik kartu tempat untuk membuka rute ke lokasi itu di Google Maps.
 - **Persisten** — rencana dan titik awal disimpan di `localStorage`.
 
 ## Sumber jarak

@@ -204,6 +204,7 @@
         lng: +p.lng,
         dur: Math.min(300, Math.max(10, +p.dur || 45)),
         hours: p.hours || "—",
+        address: String(p.address || "").slice(0, 160),
         note: p.note || "Ditambahkan manual.",
         custom: true
       }));
@@ -738,6 +739,12 @@
     }).join("");
   }
 
+  function mapsDirectionsUrl(lat, lng) {
+    const origin = `${state.base.lat},${state.base.lng}`;
+    const destination = `${lat},${lng}`;
+    return `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(origin)}&destination=${encodeURIComponent(destination)}&travelmode=driving`;
+  }
+
   function renderPlan() {
     const day = state.days[activeDay];
     const comp = computeDay(day);
@@ -782,13 +789,14 @@
 
       num += 1;
       const p = it.place;
+      const mapsHref = mapsDirectionsUrl(p.lat, p.lng);
       const fromLabel = num === 1 ? "Dari titik awal" : "Lanjut";
       if (it.wait > 0) {
         html += `<div class="leg">Menunggu buka ${fmtTime(it.open)} · ${fmtDur(it.wait)}</div>`;
       }
       html += `
         <div class="leg">${fromLabel} · <strong>${fmtDist(it.dist)}</strong> · ${it.drive} mnt${it.exact ? "" : " <span class=\"approx\">≈</span>"}</div>
-        <article class="stop" data-i="${it.stopIndex}" data-cat="${p.cat}">
+        <article class="stop" data-i="${it.stopIndex}" data-cat="${p.cat}" data-maps="${esc(mapsHref)}">
           <div class="stop-time"><strong>${fmtTime(it.arrive)}</strong><span>${fmtTime(it.depart)}</span></div>
           <div class="stop-card">
             <div class="stop-top">
@@ -800,7 +808,9 @@
                   ${it.late ? '<span class="pill warn">Lewat tutup</span>' : ""}
                 </h3>
                 <p class="meta">${CATS[p.cat]?.label || p.cat} · ${esc(p.area)} · ${esc(p.hours)}</p>
+                ${p.address ? `<p class="addr">${esc(p.address)}</p>` : ""}
                 ${p.note ? `<p class="note">${esc(p.note)}</p>` : ""}
+                <a class="maps-link" href="${esc(mapsHref)}" target="_blank" rel="noopener noreferrer">Buka di Google Maps ↗</a>
                 <p class="costline">${esc(costText(p))} · transport ≈ ${fmtRange(transportLegCost(it.dist, day, comp) * 0.9, transportLegCost(it.dist, day, comp) * 1.1)}</p>
               </div>
               <div class="stop-actions">
@@ -1024,7 +1034,7 @@
       if (filter.cat === "viral" && !p.viral) return false;
       if (filter.cat !== "all" && filter.cat !== "viral" && p.cat !== filter.cat) return false;
       if (!q) return true;
-      return `${p.name} ${p.area} ${p.note} ${CATS[p.cat]?.label || ""}`.toLowerCase().includes(q);
+      return `${p.name} ${p.area} ${p.address || ""} ${p.note} ${CATS[p.cat]?.label || ""}`.toLowerCase().includes(q);
     }).sort((a, b) => leg("base", a.id).dist - leg("base", b.id).dist);
   }
 
@@ -1046,13 +1056,16 @@
     $("#exploreGrid").innerHTML = list.map(p => {
       const L = leg("base", p.id);
       const drive = driveMinutes(L.dur);
-      return `<article class="place" data-id="${p.id}" data-cat="${p.cat}">
+      const mapsHref = mapsDirectionsUrl(p.lat, p.lng);
+      return `<article class="place" data-id="${p.id}" data-cat="${p.cat}" data-maps="${esc(mapsHref)}">
         <div class="place-top">
           <h3>${esc(p.name)}${p.viral ? ' <span class="tag-viral">Viral</span>' : ""}${p.approx ? ' <span class="pill warn" title="Koordinat masih perkiraan">Lokasi perkiraan</span>' : ""}</h3>
           <span class="cat">${CATS[p.cat]?.label || p.cat}</span>
         </div>
         <p class="meta">${esc(p.area)} · ${esc(p.hours)}</p>
+        ${p.address ? `<p class="addr">${esc(p.address)}</p>` : ""}
         ${p.note ? `<p class="note">${esc(p.note)}</p>` : ""}
+        <a class="maps-link" href="${esc(mapsHref)}" target="_blank" rel="noopener noreferrer">Buka di Google Maps ↗</a>
         <p class="costline">${esc(costText(p))}</p>
         <div class="place-foot">
           <span class="dist"><b>${fmtDist(L.dist)}</b> · ${drive} mnt dari titik awal${inDay.has(p.id) ? ' · <span class="inplan">ada di hari ini</span>' : ""}</span>
@@ -1183,17 +1196,7 @@
   }
 
   function parseCoordText(text) {
-    const patterns = [
-      /@(-?\d+\.\d+),(-?\d+\.\d+)/,
-      /!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/,
-      /[?&](?:q|ll|query|destination)=(-?\d+\.\d+),(-?\d+\.\d+)/,
-      /^(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)$/
-    ];
-    for (const re of patterns) {
-      const m = text.match(re);
-      if (m) return [+m[1], +m[2]];
-    }
-    return null;
+    return parseCoords(text);
   }
 
   async function runBaseSearch() {
@@ -1333,6 +1336,7 @@
           lng: +p.lng,
           dur: Math.min(300, Math.max(10, +p.dur || 45)),
           hours: p.hours || "—",
+          address: String(p.address || "").slice(0, 160),
           note: p.note || "Ditambahkan manual.",
           custom: true
         });
@@ -1571,7 +1575,7 @@
       if (addFilter.cat === "viral" && !p.viral) return false;
       if (!["all", "famous", "viral"].includes(addFilter.cat) && p.cat !== addFilter.cat) return false;
       if (!q) return true;
-      return `${p.name} ${p.area} ${p.note} ${CATS[p.cat]?.label || ""}`.toLowerCase().includes(q);
+      return `${p.name} ${p.area} ${p.address || ""} ${p.note} ${CATS[p.cat]?.label || ""}`.toLowerCase().includes(q);
     }).map(p => ({ p, near: minDistanceToDay(p, day) }))
       .sort((a, b) => a.near - b.near);
 
@@ -1610,31 +1614,87 @@
     return true;
   }
 
+  function decodeText(value) {
+    const raw = String(value || "");
+    try { return decodeURIComponent(raw.replace(/\+/g, " ")); }
+    catch { return raw.replace(/\+/g, " "); }
+  }
+
+  function cleanPlaceName(value) {
+    return decodeText(value)
+      .replace(/\s*[-–—·|]\s*Google Maps\s*$/i, "")
+      .replace(/\s+/g, " ")
+      .replace(/^[\s,;]+|[\s,;]+$/g, "")
+      .trim();
+  }
+
+  function splitPlaceLabel(value) {
+    const full = cleanPlaceName(value);
+    const comma = full.indexOf(",");
+    if (comma < 1) return { name: full, address: "" };
+    return {
+      name: full.slice(0, comma).trim(),
+      address: full.slice(comma + 1).trim()
+    };
+  }
+
+  function validCoords(lat, lng) {
+    return isFinite(lat) && isFinite(lng) && lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180;
+  }
+
   function parseCoords(text) {
+    const s = decodeText(text);
+    const n = "(-?\\d+(?:\\.\\d+)?)";
     const patterns = [
-      /@(-?\d+\.\d+),(-?\d+\.\d+)/,
-      /!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/,
-      /[?&](?:q|ll|query|destination|center)=(-?\d+\.\d+),(-?\d+\.\d+)/,
-      /^(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)$/,
-      /(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)/
+      new RegExp(`@${n},${n}`),
+      new RegExp(`!3d${n}!4d${n}`),
+      new RegExp(`[?&](?:q|ll|sll|query|destination|daddr|center|coords|geocode)=${n}\\s*,\\s*${n}`),
+      new RegExp(`(?:geo|loc):${n}\\s*,\\s*${n}`),
+      new RegExp(`^${n}\\s*,\\s*${n}$`),
+      new RegExp(`${n}\\s*,\\s*${n}`)
     ];
     for (const re of patterns) {
-      const m = text.match(re);
-      if (m) return [+m[1], +m[2]];
+      const m = s.match(re);
+      if (!m) continue;
+      const lat = +m[1], lng = +m[2];
+      if (validCoords(lat, lng)) return [lat, lng];
     }
     return null;
   }
 
+  function mapsLabel(text) {
+    const s = decodeText(text);
+    const patterns = [
+      /\/maps\/place\/([^/@?]+)/,
+      /\/maps\/search\/([^/@?]+)/,
+      /[?&](?:q|query|name)=([^&]+)/,
+      /[?&](?:destination|daddr)=([^&]+)/,
+      /!2s([^!]+)/
+    ];
+    for (const re of patterns) {
+      const m = s.match(re);
+      if (m) return m[1];
+    }
+    return "";
+  }
+
   function parseMapsName(text) {
-    try {
-      const m = text.match(/\/maps\/place\/([^/@?]+)/)
-        || text.match(/\/maps\/search\/([^/@?]+)/)
-        || text.match(/[?&]q=([^&]+)/)
-        || text.match(/[?&]query=([^&]+)/);
-      if (!m) return "";
-      const name = decodeURIComponent(m[1].replace(/\+/g, " ")).trim();
-      return /^-?\d+(\.\d+)?\s*,\s*-?\d+(\.\d+)?$/.test(name) ? "" : name;
-    } catch { return ""; }
+    const raw = mapsLabel(text);
+    if (!raw) return "";
+    const name = splitPlaceLabel(raw).name;
+    if (!name) return "";
+    if (/^place_id:/i.test(name)) return "";
+    if (/^-?\d+(?:\.\d+)?\s*,\s*-?\d+(?:\.\d+)?$/.test(name)) return "";
+    if (/^https?:/i.test(name)) return "";
+    return name;
+  }
+
+  function parseMapsAddress(text) {
+    const raw = mapsLabel(text);
+    if (!raw) return "";
+    const address = splitPlaceLabel(raw).address;
+    if (!address || /^https?:/i.test(address)) return "";
+    return address;
   }
 
   function updateGmapStatus() {
@@ -1667,6 +1727,7 @@
   function openGmapDialog() {
     $("#gmapInput").value = "";
     $("#gmapName").value = "";
+    $("#gmapAddress").value = "";
     $("#gmapDur").value = "45";
     $("#gmapHours").value = "";
     $("#gmapTicket").value = "";
@@ -1699,19 +1760,88 @@
     });
   }
 
+  function normalizeName(value) {
+    return String(value || "")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .replace(/&/g, " dan ")
+      .replace(/\s+(?:yogyakarta|jogja|diy|indonesia)\s*$/i, " ")
+      .replace(/[^a-z0-9]+/g, " ")
+      .trim();
+  }
+
+  function nameScore(a, b) {
+    const left = [...new Set(normalizeName(a).split(" ").filter(Boolean))];
+    const right = [...new Set(normalizeName(b).split(" ").filter(Boolean))];
+    if (!left.length || !right.length) return 0;
+    const rightSet = new Set(right);
+    const common = left.filter(token => rightSet.has(token)).length;
+    if (!common) return 0;
+    return (2 * common) / (left.length + right.length);
+  }
+
   function findPlaceByName(name) {
-    const norm = value => String(value).toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-    const target = norm(name);
+    const target = normalizeName(name);
     if (!target) return null;
-    return PLACES.find(p => {
-      const candidate = norm(p.name);
-      return candidate === target || candidate.includes(target) || target.includes(candidate);
-    }) || null;
+    let best = null;
+    let bestScore = 0;
+    PLACES.forEach(p => {
+      const candidate = normalizeName(p.name);
+      if (!candidate) return;
+      if (candidate === target) {
+        best = p;
+        bestScore = 2;
+        return;
+      }
+      const shorter = Math.min(candidate.length, target.length);
+      const longer = Math.max(candidate.length, target.length);
+      if ((candidate.includes(target) || target.includes(candidate)) && shorter / longer >= 0.6) {
+        if (shorter / longer > bestScore) {
+          best = p;
+          bestScore = shorter / longer;
+        }
+        return;
+      }
+      const score = nameScore(target, candidate);
+      if (score > bestScore) {
+        best = p;
+        bestScore = score;
+      }
+    });
+    return bestScore >= 0.72 ? best : null;
+  }
+
+  function findPlaceNear(lat, lng, maxMeters) {
+    let best = null;
+    let bestDist = Infinity;
+    PLACES.forEach(p => {
+      const dist = haversine({ lat, lng }, p);
+      if (dist < bestDist) {
+        bestDist = dist;
+        best = p;
+      }
+    });
+    return bestDist <= maxMeters ? { place: best, dist: bestDist } : null;
+  }
+
+  function findPlaceMatch(name, coords) {
+    const byName = findPlaceByName(name);
+    if (byName) return byName;
+    if (!coords) return null;
+    const lat = Array.isArray(coords) ? coords[0] : coords.lat;
+    const lng = Array.isArray(coords) ? coords[1] : coords.lng;
+    if (!validCoords(lat, lng)) return null;
+    const near = findPlaceNear(lat, lng, 90);
+    if (!near) return null;
+    const score = name ? nameScore(name, near.place.name) : 0;
+    return score >= 0.45 || near.dist <= 30 ? near.place : null;
   }
 
   function applyGmapMatch(p) {
     setGmapPoint(p.lat, p.lng, true);
     $("#gmapName").value = p.name;
+    $("#gmapAddress").value = p.address || "";
     $("#gmapCat").value = p.cat;
     $("#gmapDur").value = p.dur;
     $("#gmapHours").value = p.hours;
@@ -1720,103 +1850,163 @@
     $("#gmapFood").value = c.food[0] === c.food[1] ? c.food[0] : "";
   }
 
+  function simplifyPlaceQuery(query) {
+    return cleanPlaceName(query)
+      .replace(/\s*\([^)]*\)\s*/g, " ")
+      .split(/\s*[,·|–—]\s*/)[0]
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  async function searchGmapPlaces(query, status, box) {
+    const base = cleanPlaceName(query);
+    if (!base) { status.textContent = "Nama tempat kosong."; return; }
+    const simplified = simplifyPlaceQuery(base);
+    const attempts = [...new Set([base, simplified])].filter(Boolean);
+    const lat = gmapPoint ? gmapPoint.lat : state.base.lat;
+    const lng = gmapPoint ? gmapPoint.lng : state.base.lng;
+    const bbox = [lng - 0.9, lat - 0.9, lng + 0.9, lat + 0.9].map(n => n.toFixed(3)).join(",");
+    status.textContent = "Mencari…";
+    box.hidden = false;
+    box.innerHTML = `<div class="empty">Mencari…</div>`;
+    let feats = [];
+    for (const q of attempts) {
+      try {
+        const data = await fetchJSON(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=8&lat=${lat}&lon=${lng}&bbox=${bbox}`, 10000);
+        feats = data.features || [];
+      } catch { feats = []; }
+      if (feats.length) break;
+    }
+    if (!feats.length) {
+      box.innerHTML = `<div class="empty">Tidak ditemukan. Klik peta atau isi koordinat manual.</div>`;
+      status.textContent = "";
+      return;
+    }
+    box.innerHTML = feats.map((f, i) => {
+      const p = f.properties || {};
+      const [lng2, lat2] = f.geometry.coordinates;
+      const sub = [p.street, p.district, p.city, p.state].filter(Boolean).join(", ");
+      return `<button type="button" data-gres="${i}" data-lat="${lat2}" data-lng="${lng2}" data-name="${esc(p.name || base)}" data-address="${esc(sub)}">
+        ${esc(p.name || base)}<span class="rsub">${esc(sub || `${lat2.toFixed(5)}, ${lng2.toFixed(5)}`)}</span>
+      </button>`;
+    }).join("");
+    status.textContent = "Pilih hasil, atau klik peta untuk menyesuaikan pin.";
+  }
+
   async function runGmapSearch() {
-    const text = $("#gmapInput").value.trim();
+    const input = $("#gmapInput").value.trim();
+    const text = /^(?:www\.|maps\.)?google\.(?:com|co\.id)\//i.test(input)
+      || /^(?:maps\.app\.)?goo\.gl\//i.test(input)
+      || /^share\.google\//i.test(input)
+      || /^g\.co\//i.test(input)
+      ? `https://${input}`
+      : input;
     const status = $("#gmapStatus");
     const box = $("#gmapResults");
     if (!text) { status.textContent = "Tempel link/koordinat atau ketik nama tempat."; return; }
 
-    const known = !/^https?:/i.test(text) ? findPlaceByName(text) : null;
-    if (known) {
-      applyGmapMatch(known);
-      box.hidden = true;
-      status.textContent = `Tempat ada di daftar: ${known.name}`;
+    const isUrl = /^https?:\/\//i.test(text);
+    if (isUrl) {
+      $("#gmapName").value = "";
+      $("#gmapAddress").value = "";
+    }
+    const coords = parseCoords(text);
+    const parsedName = parseMapsName(text);
+    const parsedAddress = parseMapsAddress(text);
+
+    if (!isUrl) {
+      const known = findPlaceMatch(text, null);
+      if (known) {
+        applyGmapMatch(known);
+        box.hidden = true;
+        status.textContent = `Tempat ada di daftar: ${known.name}`;
+        return;
+      }
+      if (coords) {
+        setGmapPoint(coords[0], coords[1], true);
+        box.hidden = true;
+        status.textContent = `Koordinat terbaca: ${coords[0].toFixed(6)}, ${coords[1].toFixed(6)}`;
+        return;
+      }
+      await searchGmapPlaces(text, status, box);
       return;
     }
 
-    const coords = parseCoords(text);
     if (coords) {
-      const nm = parseMapsName(text);
-      const matched = nm ? findPlaceByName(nm) : null;
+      const matched = findPlaceMatch(parsedName, coords);
       if (matched) applyGmapMatch(matched);
       else {
         setGmapPoint(coords[0], coords[1], true);
-        if (nm && !$("#gmapName").value.trim()) $("#gmapName").value = nm;
+        if (parsedName && !$("#gmapName").value.trim()) $("#gmapName").value = parsedName;
       }
+      if (parsedAddress) $("#gmapAddress").value = parsedAddress;
       box.hidden = true;
-      status.textContent = `Koordinat terbaca: ${coords[0].toFixed(6)}, ${coords[1].toFixed(6)}`;
+      status.textContent = `Koordinat terbaca${parsedName ? `: ${parsedName}` : ""} (${coords[0].toFixed(5)}, ${coords[1].toFixed(5)})`;
       return;
     }
 
-    if (/share\.google|maps\.app\.goo\.gl|goo\.gl\/maps/i.test(text)) {
-      status.textContent = "Membaca link…";
-      try {
-        const res = await fetch(`/api/resolve?url=${encodeURIComponent(text)}`, { cache: "no-store" });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const data = await res.json();
-        const coords = (data.lat != null && data.lng != null) ? [data.lat, data.lng] : parseCoords(data.url || "");
-
-        if (coords) {
-          const matched = data.name ? findPlaceByName(data.name) : null;
-          if (matched) applyGmapMatch(matched);
-          else {
-            setGmapPoint(coords[0], coords[1], true);
-            if (data.name && !$("#gmapName").value.trim()) $("#gmapName").value = data.name;
-          }
-          box.hidden = true;
-          status.textContent = `Link terbaca: ${data.name || "lokasi"} (${coords[0].toFixed(5)}, ${coords[1].toFixed(5)})`;
-          return;
-        }
-
-        if (data.name) {
-          const known = findPlaceByName(data.name);
-          if (known) {
-            applyGmapMatch(known);
-            box.hidden = true;
-            status.textContent = `Link terbaca: ${known.name}`;
-            return;
-          }
-          const query = data.name.replace(/\s+(Jogja|Yogyakarta|DIY)$/i, "").trim() || data.name;
-          $("#gmapInput").value = query;
-          await runGmapSearch();
-          return;
-        }
-
-        status.textContent = "Link terbaca, tapi lokasi tidak ditemukan. Klik peta atau isi koordinat.";
-      } catch (err) {
-        status.textContent = "Link pendek belum bisa dibaca. Di lokal, /api/resolve hanya jalan di Vercel. Buka link lalu salin URL panjang/koordinat.";
-      }
-      return;
-    }
-
-    const nm = parseMapsName(text);
-    const query = nm || text;
-    status.textContent = "Mencari…";
-    box.hidden = false;
-    box.innerHTML = `<div class="empty">Mencari…</div>`;
-    try {
-      const lat = gmapPoint ? gmapPoint.lat : state.base.lat;
-      const lng = gmapPoint ? gmapPoint.lng : state.base.lng;
-      const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(query)}&limit=6&lat=${lat}&lon=${lng}`;
-      const data = await fetchJSON(url, 10000);
-      const feats = data.features || [];
-      if (!feats.length) {
-        box.innerHTML = `<div class="empty">Tidak ditemukan. Klik peta atau isi koordinat manual.</div>`;
-        status.textContent = "";
+    if (parsedName) {
+      const matched = findPlaceMatch(parsedName, null);
+      if (matched) {
+        applyGmapMatch(matched);
+        if (parsedAddress) $("#gmapAddress").value = parsedAddress;
+        box.hidden = true;
+        status.textContent = `Tempat ada di daftar: ${matched.name}`;
         return;
       }
-      box.innerHTML = feats.map((f, i) => {
-        const p = f.properties || {};
-        const [lng2, lat2] = f.geometry.coordinates;
-        const sub = [p.street, p.district, p.city, p.state].filter(Boolean).join(", ");
-        return `<button type="button" data-gres="${i}" data-lat="${lat2}" data-lng="${lng2}" data-name="${esc(p.name || query)}">
-          ${esc(p.name || query)}<span class="rsub">${esc(sub || `${lat2.toFixed(5)}, ${lng2.toFixed(5)}`)}</span>
-        </button>`;
-      }).join("");
-      status.textContent = "Pilih hasil, atau klik peta untuk menyesuaikan pin.";
+      if (parsedAddress) $("#gmapAddress").value = parsedAddress;
+      await searchGmapPlaces(parsedName, status, box);
+      return;
+    }
+
+    const host = (() => { try { return new URL(text).hostname; } catch { return ""; } })();
+    const mapsLike = /(^|\.)google\.com$|(^|\.)google\.co\.id$|(^|\.)goo\.gl$|^share\.google$|(^|\.)g\.co$/i.test(host);
+    if (!mapsLike) {
+      await searchGmapPlaces(text, status, box);
+      return;
+    }
+
+    status.textContent = "Membaca link…";
+    try {
+      const res = await fetch(`/api/resolve?url=${encodeURIComponent(text.replace(/^http:\/\//i, "https://"))}`, { cache: "no-store" });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      const resolvedCoords = (data.lat != null && data.lng != null) ? [data.lat, data.lng] : parseCoords(data.url || "");
+      const resolvedName = cleanPlaceName(data.name || parseMapsName(data.url || "") || "");
+      const resolvedAddress = cleanPlaceName(data.address || parseMapsAddress(data.url || "") || "");
+
+      if (resolvedCoords) {
+        const matched = findPlaceMatch(resolvedName, resolvedCoords);
+        if (matched) applyGmapMatch(matched);
+        else {
+          setGmapPoint(resolvedCoords[0], resolvedCoords[1], true);
+          if (resolvedName && !$("#gmapName").value.trim()) $("#gmapName").value = resolvedName;
+        }
+        if (resolvedAddress) $("#gmapAddress").value = resolvedAddress;
+        box.hidden = true;
+        status.textContent = `Link terbaca: ${resolvedName || "lokasi"} (${resolvedCoords[0].toFixed(5)}, ${resolvedCoords[1].toFixed(5)})`;
+        return;
+      }
+
+      if (resolvedName) {
+        if (resolvedAddress) $("#gmapAddress").value = resolvedAddress;
+        const known = findPlaceMatch(resolvedName, null);
+        if (known) {
+          applyGmapMatch(known);
+          if (resolvedAddress) $("#gmapAddress").value = resolvedAddress;
+          box.hidden = true;
+          status.textContent = `Link terbaca: ${known.name}`;
+          return;
+        }
+        await searchGmapPlaces(resolvedName, status, box);
+        return;
+      }
+
+      status.textContent = "Link terbaca, tapi lokasi tidak ditemukan. Klik peta atau isi koordinat.";
     } catch {
-      box.innerHTML = `<div class="empty">Pencarian gagal. Klik peta atau isi koordinat manual.</div>`;
-      status.textContent = "";
+      status.textContent = location.protocol === "file:" || /^(localhost|127\.0\.0\.1)$/.test(location.hostname)
+        ? "Link pendek butuh /api/resolve (hanya jalan di Vercel). Buka link, lalu salin URL panjang atau koordinat."
+        : "Link belum bisa dibaca. Coba salin URL panjang atau koordinat dari Google Maps.";
     }
   }
 
@@ -1825,7 +2015,7 @@
     if (!gmapPoint) { toast("Pilih lokasi dulu: klik peta atau tempel koordinat."); return; }
     if (!name) { toast("Isi nama tempatnya dulu."); $("#gmapName").focus(); return; }
 
-    const knownNow = findPlaceByName(name);
+    const knownNow = findPlaceMatch(name, gmapPoint);
     if (knownNow) {
       const added = addPlace(knownNow.id, addDay, { silent: true });
       $("#gmapDialog").close();
@@ -1840,6 +2030,7 @@
     const cat = $("#gmapCat").value || "lainnya";
     const dur = Math.max(10, Math.min(300, parseInt($("#gmapDur").value, 10) || 45));
     const hours = $("#gmapHours").value.trim() || "—";
+    const address = $("#gmapAddress").value.trim().slice(0, 160);
     const def = COST_DEFAULTS[cat] || COST_DEFAULTS.lainnya;
     const ticketVal = parseFloat($("#gmapTicket").value);
     const foodVal = parseFloat($("#gmapFood").value);
@@ -1856,6 +2047,7 @@
       lng: gmapPoint.lng,
       dur,
       hours,
+      address,
       cost,
       note: "Ditambahkan dari Google Maps.",
       custom: true
@@ -1918,7 +2110,7 @@
         <td>${it.dur} mnt</td>
         <td class="num">${fmtDist(it.dist)} · ${it.drive} mnt</td>
         <td>${esc(costText(p))} · transport ${fmtRange(legT * 0.9, legT * 1.1)}</td>
-        <td>${esc(p.area)} · ${esc(p.hours)}</td>
+        <td>${esc(p.area)} · ${esc(p.hours)}${p.address ? `<br>${esc(p.address)}` : ""}</td>
       </tr>`;
     }).join("");
   }
@@ -2076,7 +2268,7 @@
             `${it.dur} mnt`,
             `${fmtDist(it.dist)} | ${it.drive} mnt`,
             pdfSafe(`${costText(p)} | transport ${fmtRange(legT * 0.9, legT * 1.1)}`),
-            pdfSafe(`${p.area} | ${p.hours}`)
+            pdfSafe(`${p.area} | ${p.hours}${p.address ? ` | ${p.address}` : ""}`)
           ];
         });
 
@@ -2262,6 +2454,12 @@
         return;
       }
 
+      const stopCard = e.target.closest(".stop");
+      if (stopCard && !e.target.closest("button, a, input, select, textarea, label")) {
+        const url = stopCard.dataset.maps;
+        if (url) { window.open(url, "_blank", "noopener,noreferrer"); return; }
+      }
+
       const btn = e.target.closest("[data-act]");
       if (!btn) return;
       const card = btn.closest(".stop");
@@ -2332,6 +2530,12 @@
     });
 
     $("#exploreGrid").addEventListener("click", e => {
+      const placeCard = e.target.closest(".place");
+      if (placeCard && !e.target.closest("button, a, input, select, textarea, label")) {
+        const url = placeCard.dataset.maps;
+        if (url) { window.open(url, "_blank", "noopener,noreferrer"); return; }
+      }
+
       const btn = e.target.closest("[data-add]");
       if (!btn) return;
       const card = btn.closest(".place");
@@ -2374,6 +2578,7 @@
       if (!btn) return;
       setGmapPoint(+btn.dataset.lat, +btn.dataset.lng, true);
       $("#gmapName").value = btn.dataset.name;
+      if (!$("#gmapAddress").value.trim()) $("#gmapAddress").value = btn.dataset.address || "";
       $("#gmapResults").hidden = true;
       $("#gmapStatus").textContent = "Lokasi dipilih. Sesuaikan pin bila perlu.";
     });
