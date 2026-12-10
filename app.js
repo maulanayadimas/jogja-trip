@@ -1,4 +1,4 @@
-/* global L, PLACES, DEFAULT_STATE */
+/* global maplibregl, PLACES, DEFAULT_STATE */
 (() => {
   "use strict";
 
@@ -843,79 +843,159 @@
   /* ---------------- plan map ---------------- */
 
   let mapPlan = null;
-  let planMarkers = null;
-  let planLine = null;
+  let planMarkers = [];
+
+  const MAP_STYLE = "https://tiles.openfreemap.org/styles/liberty";
+  const EMPTY_FC = { type: "FeatureCollection", features: [] };
+  const loadedMaps = new WeakSet();
 
   function makeMap(el, zoom = 12) {
-    const m = L.map(el, { scrollWheelZoom: false, zoomControl: true })
-      .setView([state.base.lat, state.base.lng], zoom);
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      maxZoom: 19,
-      updateWhenIdle: true,
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-    }).addTo(m);
-    return m;
+    const map = new maplibregl.Map({
+      container: el,
+      style: MAP_STYLE,
+      center: [state.base.lng, state.base.lat],
+      zoom,
+      scrollZoom: false,
+      attributionControl: { compact: true }
+    });
+    map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-left");
+    map.once("load", () => loadedMaps.add(map));
+    return map;
+  }
+
+  function pinElement(html) {
+    const holder = document.createElement("span");
+    holder.innerHTML = html;
+    return holder.firstElementChild;
   }
 
   function baseIcon() {
-    return L.divIcon({ className: "", html: '<span class="pin base">A</span>', iconSize: [28, 28], iconAnchor: [14, 14], popupAnchor: [0, -14] });
+    return pinElement('<span class="pin base">A</span>');
   }
 
   function stopIcon(n, cat) {
-    return L.divIcon({ className: "", html: `<span class="pin cat-${cat}">${n}</span>`, iconSize: [28, 28], iconAnchor: [14, 14], popupAnchor: [0, -14] });
+    return pinElement(`<span class="pin cat-${cat}">${n}</span>`);
   }
 
   function dotIcon(cat) {
-    return L.divIcon({ className: "", html: `<span class="dot cat-${cat}"></span>`, iconSize: [12, 12], iconAnchor: [6, 6], popupAnchor: [0, -7] });
+    return pinElement(`<span class="dot cat-${cat}"></span>`);
+  }
+
+  function addMarker(map, lat, lng, element, popupHtml, offsetY) {
+    const marker = new maplibregl.Marker({ element, anchor: "center" }).setLngLat([lng, lat]);
+    if (popupHtml) {
+      marker.setPopup(new maplibregl.Popup({ offset: [0, offsetY], maxWidth: "280px" }).setHTML(popupHtml));
+    }
+    marker.addTo(map);
+    return marker;
+  }
+
+  function clearMarkers(markers) {
+    markers.forEach(marker => marker.remove());
+    markers.length = 0;
+  }
+
+  function whenMapReady(map, fn) {
+    if (loadedMaps.has(map)) fn();
+    else map.once("load", fn);
+  }
+
+  function boundsOf(points) {
+    const bounds = new maplibregl.LngLatBounds(points[0], points[0]);
+    points.forEach(point => bounds.extend(point));
+    return bounds;
+  }
+
+  function initPlanRoute(map) {
+    if (map.getSource("plan-fallback")) return;
+    map.addSource("plan-fallback", { type: "geojson", data: EMPTY_FC });
+    map.addLayer({
+      id: "plan-fallback-line",
+      type: "line",
+      source: "plan-fallback",
+      layout: { "line-join": "round", "line-cap": "round" },
+      paint: {
+        "line-color": "#b4522c",
+        "line-width": 3,
+        "line-opacity": .5,
+        "line-dasharray": [1.6, 2.6]
+      }
+    });
+    map.addSource("plan-route", { type: "geojson", data: EMPTY_FC });
+    map.addLayer({
+      id: "plan-route-casing",
+      type: "line",
+      source: "plan-route",
+      layout: { "line-join": "round", "line-cap": "round" },
+      paint: { "line-color": "#fffdf8", "line-width": 8, "line-opacity": .9 }
+    });
+    map.addLayer({
+      id: "plan-route-line",
+      type: "line",
+      source: "plan-route",
+      layout: { "line-join": "round", "line-cap": "round" },
+      paint: { "line-color": "#b4522c", "line-width": 4, "line-opacity": .92 }
+    });
+  }
+
+  function lineData(coordinates) {
+    return coordinates && coordinates.length
+      ? { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates } }
+      : EMPTY_FC;
+  }
+
+  function setPlanRoute(map, fallbackCoords, routeCoords) {
+    whenMapReady(map, () => {
+      initPlanRoute(map);
+      map.getSource("plan-fallback").setData(lineData(fallbackCoords));
+      map.getSource("plan-route").setData(lineData(routeCoords));
+    });
   }
 
   function renderPlanMap(comp) {
-    if (typeof L === "undefined") return;
+    if (typeof maplibregl === "undefined") return;
     if (!mapPlan) {
       const el = $("#mapPlan");
       if (!el) return;
       mapPlan = makeMap(el, 12);
-      planMarkers = L.layerGroup().addTo(mapPlan);
-      planLine = L.layerGroup().addTo(mapPlan);
+      whenMapReady(mapPlan, () => initPlanRoute(mapPlan));
     }
-    planMarkers.clearLayers();
-    planLine.clearLayers();
+    clearMarkers(planMarkers);
+    setPlanRoute(mapPlan, [], []);
 
-    L.marker([state.base.lat, state.base.lng], { icon: baseIcon() })
-      .addTo(planMarkers)
-      .bindPopup(`<strong>Titik awal</strong><span class="popdist">${esc(state.base.name)}</span>`);
+    planMarkers.push(addMarker(
+      mapPlan, state.base.lat, state.base.lng, baseIcon(),
+      `<strong>Titik awal</strong><span class="popdist">${esc(state.base.name)}</span>`, -14
+    ));
 
     const stops = comp.items.filter(i => i.type === "place");
     const coords = [[state.base.lat, state.base.lng]];
     stops.forEach((it, i) => {
       coords.push([it.place.lat, it.place.lng]);
-      L.marker([it.place.lat, it.place.lng], { icon: stopIcon(i + 1, it.place.cat) })
-        .addTo(planMarkers)
-        .bindPopup(`<strong>${esc(it.place.name)}</strong><span class="popdist">${fmtTime(it.arrive)}–${fmtTime(it.depart)} · ${esc(it.place.area)}</span>`);
+      planMarkers.push(addMarker(
+        mapPlan, it.place.lat, it.place.lng, stopIcon(i + 1, it.place.cat),
+        `<strong>${esc(it.place.name)}</strong><span class="popdist">${fmtTime(it.arrive)}–${fmtTime(it.depart)} · ${esc(it.place.area)}</span>`, -14
+      ));
     });
     if (state.days[activeDay].returnToBase && stops.length) coords.push([state.base.lat, state.base.lng]);
 
     if (coords.length < 2) {
-      mapPlan.setView([state.base.lat, state.base.lng], 13);
+      mapPlan.jumpTo({ center: [state.base.lng, state.base.lat], zoom: 13 });
       return;
     }
-    mapPlan.fitBounds(L.latLngBounds(coords), { padding: [34, 34] });
+    whenMapReady(mapPlan, () => mapPlan.fitBounds(boundsOf(coords.map(([lat, lng]) => [lng, lat])), { padding: 34, maxZoom: 15 }));
     drawPlanRoute(coords);
   }
 
   function drawPlanRoute(coords) {
-    planLine.clearLayers();
-    L.polyline(coords, { color: "#b4522c", weight: 3, opacity: .5, dashArray: "5 8" }).addTo(planLine);
+    setPlanRoute(mapPlan, coords.map(([lat, lng]) => [lng, lat]), []);
 
     const key = coords.map(c => `${c[0].toFixed(5)},${c[1].toFixed(5)}`).join("|");
     const token = ++planDayToken;
 
     const draw = geom => {
       if (!geom || token !== planDayToken) return;
-      const latlngs = geom.coordinates.map(([lng, lat]) => [lat, lng]);
-      planLine.clearLayers();
-      L.polyline(latlngs, { color: "#fffdf8", weight: 8, opacity: .9 }).addTo(planLine);
-      L.polyline(latlngs, { color: "#b4522c", weight: 4, opacity: .92 }).addTo(planLine);
+      setPlanRoute(mapPlan, [], geom.coordinates);
     };
 
     if (routeCache.has(key)) { draw(routeCache.get(key)); return; }
@@ -935,7 +1015,7 @@
   /* ---------------- explore ---------------- */
 
   let mapExplore = null;
-  let exploreMarkers = null;
+  let exploreMarkers = [];
   let exploreInitialized = false;
 
   function filteredPlaces() {
@@ -988,58 +1068,65 @@
   }
 
   function renderExploreMap(list) {
-    if (typeof L === "undefined") return;
+    if (typeof maplibregl === "undefined") return;
     if (!mapExplore) {
       const el = $("#mapExplore");
       if (!el) return;
       mapExplore = makeMap(el, 11);
-      exploreMarkers = L.layerGroup().addTo(mapExplore);
-
-      const fitControl = L.control({ position: "topright" });
-      fitControl.onAdd = () => {
-        const btn = L.DomUtil.create("button", "map-fit");
-        btn.type = "button";
-        btn.textContent = "Semua titik";
-        L.DomEvent.disableClickPropagation(btn);
-        btn.addEventListener("click", () => {
-          const pts = [[state.base.lat, state.base.lng], ...PLACES.map(p => [p.lat, p.lng])];
-          mapExplore.fitBounds(L.latLngBounds(pts), { padding: [30, 30], maxZoom: 11 });
-        });
-        return btn;
-      };
-      fitControl.addTo(mapExplore);
+      mapExplore.addControl({
+        onAdd(map) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "map-fit maplibregl-ctrl";
+          btn.textContent = "Semua titik";
+          ["mousedown", "touchstart", "dblclick", "wheel"].forEach(type =>
+            btn.addEventListener(type, event => event.stopPropagation()));
+          btn.addEventListener("click", event => {
+            event.stopPropagation();
+            map.fitBounds(
+              boundsOf([[state.base.lng, state.base.lat], ...PLACES.map(p => [p.lng, p.lat])]),
+              { padding: 30, maxZoom: 11 }
+            );
+          });
+          return btn;
+        },
+        onRemove() {}
+      }, "top-right");
     }
-    exploreMarkers.clearLayers();
+    clearMarkers(exploreMarkers);
 
-    L.marker([state.base.lat, state.base.lng], { icon: baseIcon() })
-      .addTo(exploreMarkers)
-      .bindPopup(`<strong>Titik awal</strong><span class="popdist">${esc(state.base.name)}</span>`);
+    exploreMarkers.push(addMarker(
+      mapExplore, state.base.lat, state.base.lng, baseIcon(),
+      `<strong>Titik awal</strong><span class="popdist">${esc(state.base.name)}</span>`, -14
+    ));
 
-    const bounds = [[state.base.lat, state.base.lng]];
+    const bounds = [[state.base.lng, state.base.lat]];
     list.forEach(p => {
       const Lg = leg("base", p.id);
-      bounds.push([p.lat, p.lng]);
-      const marker = L.marker([p.lat, p.lng], { icon: dotIcon(p.cat) })
-        .addTo(exploreMarkers)
-        .bindPopup(`<strong>${esc(p.name)}</strong><span class="popdist">${fmtDist(Lg.dist)} · ${driveMinutes(Lg.dur)} mnt dari titik awal</span>`);
-      marker.on("click", () => {
+      bounds.push([p.lng, p.lat]);
+      const marker = addMarker(
+        mapExplore, p.lat, p.lng, dotIcon(p.cat),
+        `<strong>${esc(p.name)}</strong><span class="popdist">${fmtDist(Lg.dist)} · ${driveMinutes(Lg.dur)} mnt dari titik awal</span>`, -7
+      );
+      marker.getElement().addEventListener("click", () => {
         const card = document.querySelector(`.place[data-id="${p.id}"]`);
         if (!card) return;
         card.scrollIntoView({ behavior: "smooth", block: "center" });
         card.classList.add("flash");
         setTimeout(() => card.classList.remove("flash"), 1200);
       });
+      exploreMarkers.push(marker);
     });
 
     if (list.length === PLACES.length) {
       if (!exploreInitialized) {
-        mapExplore.setView([state.base.lat, state.base.lng], 11);
+        mapExplore.jumpTo({ center: [state.base.lng, state.base.lat], zoom: 11 });
         exploreInitialized = true;
       }
     } else if (bounds.length > 1) {
-      mapExplore.fitBounds(L.latLngBounds(bounds), { padding: [30, 30], maxZoom: 13 });
+      whenMapReady(mapExplore, () => mapExplore.fitBounds(boundsOf(bounds), { padding: 30, maxZoom: 13 }));
     } else {
-      mapExplore.setView(bounds[0], 13);
+      mapExplore.jumpTo({ center: bounds[0], zoom: 13 });
     }
   }
 
@@ -1062,12 +1149,12 @@
     $("#baseDialog").showModal();
     $("#baseDialog .dialog-card").focus({ preventScroll: true });
     requestAnimationFrame(() => {
-      if (typeof L === "undefined") return;
+      if (typeof maplibregl === "undefined") return;
       if (!baseMap) {
         baseMap = makeMap($("#mapBase"), 13);
-        baseMap.on("click", e => setDraft(e.latlng.lat, e.latlng.lng, false));
+        baseMap.on("click", e => setDraft(e.lngLat.lat, e.lngLat.lng, false));
       }
-      baseMap.invalidateSize();
+      baseMap.resize();
       setDraft(draft.lat, draft.lng, true);
     });
   }
@@ -1077,20 +1164,22 @@
     draft.lng = +lng;
     $("#baseLat").value = draft.lat.toFixed(6);
     $("#baseLng").value = draft.lng.toFixed(6);
-    if (typeof L === "undefined" || !baseMap) return;
+    if (typeof maplibregl === "undefined" || !baseMap) return;
     if (!baseMarker) {
-      baseMarker = L.marker([lat, lng], { icon: baseIcon(), draggable: true }).addTo(baseMap);
+      baseMarker = new maplibregl.Marker({ element: baseIcon(), anchor: "center", draggable: true })
+        .setLngLat([lng, lat])
+        .addTo(baseMap);
       baseMarker.on("dragend", () => {
-        const pos = baseMarker.getLatLng();
+        const pos = baseMarker.getLngLat();
         draft.lat = pos.lat;
         draft.lng = pos.lng;
         $("#baseLat").value = pos.lat.toFixed(6);
         $("#baseLng").value = pos.lng.toFixed(6);
       });
     } else {
-      baseMarker.setLatLng([lat, lng]);
+      baseMarker.setLngLat([lng, lat]);
     }
-    if (recenter) baseMap.setView([lat, lng], 14);
+    if (recenter) baseMap.jumpTo({ center: [lng, lat], zoom: 14 });
   }
 
   function parseCoordText(text) {
@@ -1557,19 +1646,21 @@
   }
 
   function setGmapPoint(lat, lng, recenter) {
-    if (typeof L === "undefined" || !mapGmap) return;
+    if (typeof maplibregl === "undefined" || !mapGmap) return;
     gmapPoint = { lat: +lat, lng: +lng };
     if (!gmapMarker) {
-      gmapMarker = L.marker([lat, lng], { icon: stopIcon("+", "lainnya"), draggable: true }).addTo(mapGmap);
+      gmapMarker = new maplibregl.Marker({ element: stopIcon("+", "lainnya"), anchor: "center", draggable: true })
+        .setLngLat([lng, lat])
+        .addTo(mapGmap);
       gmapMarker.on("dragend", () => {
-        const pos = gmapMarker.getLatLng();
+        const pos = gmapMarker.getLngLat();
         gmapPoint = { lat: pos.lat, lng: pos.lng };
         updateGmapStatus();
       });
     } else {
-      gmapMarker.setLatLng([lat, lng]);
+      gmapMarker.setLngLat([lng, lat]);
     }
-    if (recenter) mapGmap.setView([lat, lng], 14);
+    if (recenter) mapGmap.jumpTo({ center: [lng, lat], zoom: 14 });
     updateGmapStatus();
   }
 
@@ -1591,20 +1682,20 @@
     $("#gmapDialog .dialog-card").focus({ preventScroll: true });
 
     requestAnimationFrame(() => {
-      if (typeof L === "undefined") return;
+      if (typeof maplibregl === "undefined") return;
       if (!mapGmap) {
         mapGmap = makeMap($("#mapGmap"), 12);
-        mapGmap.on("click", e => setGmapPoint(e.latlng.lat, e.latlng.lng, false));
+        mapGmap.on("click", e => setGmapPoint(e.lngLat.lat, e.lngLat.lng, false));
       }
-      mapGmap.invalidateSize();
+      mapGmap.resize();
       if (gmapMarker) {
-        mapGmap.removeLayer(gmapMarker);
+        gmapMarker.remove();
         gmapMarker = null;
       }
       const day = state.days[addDay];
       const pts = [state.base, ...day.stops.filter(s => s.id && PLACE_BY_ID[s.id]).map(s => PLACE_BY_ID[s.id])];
       const last = pts[pts.length - 1];
-      mapGmap.setView([last.lat, last.lng], 13);
+      mapGmap.jumpTo({ center: [last.lng, last.lat], zoom: 13 });
     });
   }
 
@@ -2079,10 +2170,10 @@
         $("#panel-explore").hidden = activeTab !== "explore";
         if (activeTab === "plan") {
           renderPlan();
-          if (mapPlan) setTimeout(() => mapPlan.invalidateSize(), 30);
+          if (mapPlan) setTimeout(() => mapPlan.resize(), 30);
         } else {
           renderExplore();
-          if (mapExplore) setTimeout(() => mapExplore.invalidateSize(), 30);
+          if (mapExplore) setTimeout(() => mapExplore.resize(), 30);
         }
       });
     });
