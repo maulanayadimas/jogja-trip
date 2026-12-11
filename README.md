@@ -21,7 +21,7 @@ Buka `http://127.0.0.1:8765`. Bisa juga dibuka langsung dari `index.html`, tetap
 - **Ubah titik awal** — cari alamat, klik peta, atau isi koordinat. Semua jarak dan jam langsung dihitung ulang.
 - **Ekspor PDF** — unduh A4 berisi semua hari, jam mulai–selesai tiap tempat, jarak, dan catatan. Ada juga opsi cetak langsung sebagai fallback.
 - **Link Google pendek** — `share.google` dan `maps.app.goo.gl` dibaca lewat serverless function `/api/resolve` di Vercel (aman dari CORS), lalu dicocokkan ke tempat/koordinat. Nama, koordinat, dan alamat ikut terbaca.
-- **Peta** — rute jalan per hari (MapLibre GL JS + OpenFreeMap + OSRM), peta semua tempat, dan tombol “Semua titik”. Klik kartu tempat untuk membuka rute ke lokasi itu di Google Maps.
+- **Peta** — rute jalan per hari (Leaflet + OSRM), peta semua tempat, dan tombol “Semua titik”. Klik kartu tempat untuk membuka rute ke lokasi itu di Google Maps.
 - **Persisten** — rencana dan titik awal disimpan di `localStorage`.
 
 ## Sumber jarak
@@ -60,10 +60,10 @@ Setiap tempat punya estimasi **tiket masuk** dan **makan/ngopi per orang**; seti
 ## Performa
 
 - Tanpa framework; hanya `app.js`, `data.js`, dan CSS lokal.
-- **MapLibre GL JS** dipakai dengan tile vector OpenFreeMap (tanpa API key, atribusi otomatis). Bundle lebih besar dari Leaflet, tetapi label tetap tajam di semua zoom dan tampilan peta lebih rapi.
+- **Leaflet** tetap dipakai karena versi interaktifnya paling ringan (~42 KB gzip); Google Maps JS/MapLibre lebih berat.
 - **jsPDF + AutoTable** (~450 KB) tidak lagi dimuat saat halaman dibuka — baru diunduh saat tombol **Unduh PDF** ditekan. Jika gagal, otomatis memakai dialog cetak.
 - Matriks jarak OSRM ditunda sampai browser idle; UI langsung tampil dengan estimasi, lalu diperbarui.
-- Backdrop blur dihapus, tile vector OpenFreeMap dimuat sesuai viewport, dan preconnect dipasang untuk CDN/tile/OSRM.
+- Backdrop blur dihapus, tile OSM memakai satu host + `updateWhenIdle`, dan preconnect dipasang untuk CDN/tile/OSRM.
 - Cache-busting: script lokal dimuat dengan `?v=<timestamp>` unik tiap load; `styles.css` tetap berupa `<link>` statis di `<head>` agar render-blocking (tidak FOUC), dan `vercel.json` mengirim `Cache-Control: no-store`; request Supabase/OSRM/Photon memakai `cache: "no-store"`.
 
 ## Deploy ke Vercel
@@ -75,7 +75,7 @@ Aplikasi ini 100% statis, jadi bisa langsung dideploy tanpa server/function:
 3. Build command: kosong. Output directory: `.` (root).
 4. Deploy. Semua data rencana/custom place tersimpan di `localStorage` browser.
 
-MapLibre GL JS dimuat dari CDN; jsPDF + AutoTable baru dimuat saat tombol **Unduh PDF** ditekan. OSRM/Photon tetap dipanggil dari browser dan punya fallback estimasi, jadi tidak butuh backend.
+Leaflet dimuat dari CDN; jsPDF + AutoTable baru dimuat saat tombol **Unduh PDF** ditekan. OSRM/Photon tetap dipanggil dari browser dan punya fallback estimasi, jadi tidak butuh backend.
 
 ## Catatan
 
