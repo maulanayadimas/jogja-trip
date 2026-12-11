@@ -652,6 +652,36 @@ h1 {
   font-size: 14px;
 }
 
+.measure {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  margin: 0 0 12px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.measure button {
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--muted);
+  border-radius: 999px;
+  padding: 5px 10px;
+  font-size: 12px;
+  font-weight: 550;
+}
+.measure button:hover { border-color: var(--line-strong); color: var(--ink); }
+.measure button.active { background: var(--ink); border-color: var(--ink); color: #fdfaf4; }
+.measure select {
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  border-radius: 999px;
+  padding: 5px 8px;
+  font-size: 12px;
+  max-width: 130px;
+}
+
 .chips { display: flex; gap: 7px; flex-wrap: wrap; margin-bottom: 4px; }
 .chips.filters { margin-bottom: 12px; }
 .fchip {

@@ -447,6 +447,7 @@
   let matrixLoading = null;
   let planDayToken = 0;
   let filter = { q: "", cat: "all" };
+  let measureMode = "route";
   let addDay = 0;
   let addFilter = { q: "", cat: "all" };
   let mapGmap = null;
@@ -948,6 +949,29 @@
   let exploreMarkers = null;
   let exploreInitialized = false;
 
+  function dayRouteIds() {
+    const day = state.days[activeDay];
+    return ["base", ...(day ? day.stops.filter(s => s.id).map(s => s.id) : [])];
+  }
+
+  function measureLabel() {
+    if (measureMode === "base") return "dari titik awal";
+    const day = state.days[activeDay];
+    return day && day.stops.some(s => s.id) ? "dari rute hari ini" : "dari titik awal";
+  }
+
+  function measureLeg(p) {
+    if (measureMode === "base") return leg("base", p.id);
+    const ids = dayRouteIds();
+    let best = null;
+    for (const id of ids) {
+      if (id === p.id) return { dist: 0, dur: 0, exact: true };
+      const L = leg(id, p.id);
+      if (!best || L.dist < best.dist) best = L;
+    }
+    return best || leg("base", p.id);
+  }
+
   function filteredPlaces() {
     const q = filter.q.trim().toLowerCase();
     return PLACES.filter(p => {
@@ -955,7 +979,7 @@
       if (filter.cat !== "all" && filter.cat !== "viral" && p.cat !== filter.cat) return false;
       if (!q) return true;
       return `${p.name} ${p.area} ${p.address || ""} ${p.note} ${CATS[p.cat]?.label || ""}`.toLowerCase().includes(q);
-    }).sort((a, b) => leg("base", a.id).dist - leg("base", b.id).dist);
+    }).sort((a, b) => measureLeg(a).dist - measureLeg(b).dist);
   }
 
   function renderExplore() {
@@ -973,9 +997,23 @@
     const dayOptions = state.days.map((d, i) =>
       `<option value="${i}" ${i === activeDay ? "selected" : ""}>${dayChipLabel(d)}</option>`).join("");
 
+    const routeBtn = document.querySelector('#measureToggle [data-measure="route"]');
+    if (routeBtn) routeBtn.textContent = `Rute ${dayChipLabel(day)}`;
+    document.querySelectorAll("#measureToggle [data-measure]").forEach(b =>
+      b.classList.toggle("active", b.dataset.measure === measureMode));
+    const measureDay = $("#exploreDay");
+    if (measureDay) measureDay.innerHTML = dayOptions;
+
     $("#exploreGrid").innerHTML = list.map(p => {
-      const L = leg("base", p.id);
+      const L = measureLeg(p);
       const drive = driveMinutes(L.dur);
+      const inRoute = inDay.has(p.id) && measureMode !== "base";
+      const distHtml = inRoute
+        ? `<b>Di rute ${dayChipLabel(day)}</b>`
+        : `<b>${fmtDist(L.dist)}</b> · ${drive} mnt ${measureLabel()}`;
+      const extraInDay = inDay.has(p.id) && measureMode === "base"
+        ? ' · <span class="inplan">ada di hari ini</span>'
+        : "";
       const mapsHref = mapsDirectionsUrl(p.lat, p.lng);
       return `<article class="place" data-id="${p.id}" data-cat="${p.cat}" data-maps="${esc(mapsHref)}">
         <div class="place-top">
@@ -988,7 +1026,7 @@
         <a class="maps-link" href="${esc(mapsHref)}" target="_blank" rel="noopener noreferrer">Buka di Google Maps ↗</a>
         <p class="costline">${esc(costText(p))}</p>
         <div class="place-foot">
-          <span class="dist"><b>${fmtDist(L.dist)}</b> · ${drive} mnt dari titik awal${inDay.has(p.id) ? ' · <span class="inplan">ada di hari ini</span>' : ""}</span>
+          <span class="dist">${distHtml}${extraInDay}</span>
           <span class="addbox">
             <select data-dayselect aria-label="Pilih hari">${dayOptions}</select>
             <button type="button" class="btn accent" data-add="${p.id}">Tambah</button>
@@ -1029,12 +1067,17 @@
       .bindPopup(`<strong>Titik awal</strong><span class="popdist">${esc(state.base.name)}</span>`);
 
     const bounds = [[state.base.lat, state.base.lng]];
+    const day = state.days[activeDay];
+    const inDay = new Set(day ? day.stops.filter(s => s.id).map(s => s.id) : []);
     list.forEach(p => {
-      const Lg = leg("base", p.id);
+      const Lg = measureLeg(p);
       bounds.push([p.lat, p.lng]);
+      const popDist = inDay.has(p.id) && measureMode !== "base"
+        ? "Ada di rute hari ini"
+        : `${fmtDist(Lg.dist)} · ${driveMinutes(Lg.dur)} mnt ${measureLabel()}`;
       const marker = L.marker([p.lat, p.lng], { icon: dotIcon(p.cat) })
         .addTo(exploreMarkers)
-        .bindPopup(`<strong>${esc(p.name)}</strong><span class="popdist">${fmtDist(Lg.dist)} · ${driveMinutes(Lg.dur)} mnt dari titik awal</span>`);
+        .bindPopup(`<strong>${esc(p.name)}</strong><span class="popdist">${popDist}</span>`);
       marker.on("click", () => {
         const card = document.querySelector(`.place[data-id="${p.id}"]`);
         if (!card) return;
@@ -2225,7 +2268,6 @@
       doc.setTextColor(130, 120, 105);
       doc.text("Jarak dan waktu tempuh adalah estimasi rute jalan (OSRM + buffer 10%); jam buka dapat berubah.", M, y);
       y += 3.4;
-      doc.text("Dibuat dari aplikasi itinerary trip-jogja.", M, y);
 
       const pages = doc.getNumberOfPages();
       for (let i = 1; i <= pages; i++) {
@@ -2424,6 +2466,19 @@
       }
       persist();
       renderPlan();
+    });
+
+    $("#measureToggle").addEventListener("click", e => {
+      const btn = e.target.closest("[data-measure]");
+      if (!btn) return;
+      measureMode = btn.dataset.measure;
+      renderExplore();
+    });
+
+    $("#measureToggle").addEventListener("change", e => {
+      if (e.target.id !== "exploreDay") return;
+      activeDay = Math.min(state.days.length - 1, Math.max(0, parseInt(e.target.value, 10) || 0));
+      renderExplore();
     });
 
     $("#placeSearch").addEventListener("input", e => {

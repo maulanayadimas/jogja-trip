@@ -61,12 +61,18 @@
       <div class="explore-head">
         <div>
           <h2 id="exploreTitle">Jelajahi tempat</h2>
-          <p class="muted">Semua jarak diukur dari titik awal. Pilih hari, lalu tambahkan ke rencana.</p>
+          <p class="muted">Jarak diukur dari rute hari aktif — bisa diganti ke titik awal. Pilih hari, lalu tambahkan ke rencana.</p>
         </div>
         <label class="search">
           <span class="sr-only">Cari tempat</span>
           <input id="placeSearch" type="search" placeholder="Cari tempat, area, atau catatan…" autocomplete="off">
         </label>
+      </div>
+      <div class="measure" id="measureToggle">
+        <span>Ukur dari</span>
+        <button type="button" data-measure="route" class="active">Rute hari ini</button>
+        <button type="button" data-measure="base">Titik awal</button>
+        <select id="exploreDay" aria-label="Pilih hari untuk ukur jarak"></select>
       </div>
       <div class="chips filters" id="catFilters"></div>
       <div class="map" id="mapExplore" aria-label="Peta semua tempat"></div>
