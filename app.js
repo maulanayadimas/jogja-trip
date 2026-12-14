@@ -976,7 +976,8 @@
     const q = filter.q.trim().toLowerCase();
     return PLACES.filter(p => {
       if (filter.cat === "viral" && !p.viral) return false;
-      if (filter.cat !== "all" && filter.cat !== "viral" && p.cat !== filter.cat) return false;
+      if (filter.cat === "custom" && !p.custom) return false;
+      if (!["all", "viral", "custom"].includes(filter.cat) && p.cat !== filter.cat) return false;
       if (!q) return true;
       return `${p.name} ${p.area} ${p.address || ""} ${p.note} ${CATS[p.cat]?.label || ""}`.toLowerCase().includes(q);
     }).sort((a, b) => measureLeg(a).dist - measureLeg(b).dist);
@@ -984,10 +985,10 @@
 
   function renderExplore() {
     $("#exploreTitle").textContent = `Jelajahi ${PLACES.length} tempat`;
-    const cats = ["all", ...Object.keys(CATS), "viral"];
+    const cats = ["all", ...Object.keys(CATS), "viral", "custom"];
     $("#catFilters").innerHTML = cats.map(c => {
-      const label = c === "all" ? "Semua" : c === "viral" ? "Viral" : CATS[c].label;
-      const count = c === "all" ? PLACES.length : c === "viral" ? PLACES.filter(p => p.viral).length : PLACES.filter(p => p.cat === c).length;
+      const label = c === "all" ? "Semua" : c === "viral" ? "Viral" : c === "custom" ? "Custom" : CATS[c].label;
+      const count = c === "all" ? PLACES.length : c === "viral" ? PLACES.filter(p => p.viral).length : c === "custom" ? PLACES.filter(p => p.custom).length : PLACES.filter(p => p.cat === c).length;
       return `<button type="button" class="fchip ${filter.cat === c ? "active" : ""}" data-cat="${c}">${label} · ${count}</button>`;
     }).join("");
 
@@ -1017,7 +1018,7 @@
       const mapsHref = mapsDirectionsUrl(p.lat, p.lng);
       return `<article class="place" data-id="${p.id}" data-cat="${p.cat}" data-maps="${esc(mapsHref)}">
         <div class="place-top">
-          <h3>${esc(p.name)}${p.viral ? ' <span class="tag-viral">Viral</span>' : ""}${p.approx ? ' <span class="pill warn" title="Koordinat masih perkiraan">Lokasi perkiraan</span>' : ""}</h3>
+          <h3>${esc(p.name)}${p.viral ? ' <span class="tag-viral">Viral</span>' : ""}${p.custom ? ' <span class="tag-custom">Custom</span>' : ""}${p.approx ? ' <span class="pill warn" title="Koordinat masih perkiraan">Lokasi perkiraan</span>' : ""}</h3>
           <span class="cat">${CATS[p.cat]?.label || p.cat}</span>
         </div>
         <p class="meta">${esc(p.area)} · ${esc(p.hours)}</p>
@@ -1508,26 +1509,31 @@
     if (!day) return;
     const existing = new Set(day.stops.filter(s => s.id).map(s => s.id));
     const q = addFilter.q.trim().toLowerCase();
-    const cats = ["all", ...Object.keys(CATS), "famous", "viral"];
+    const cats = ["all", ...Object.keys(CATS), "famous", "viral", "custom"];
+
+    $("#addDay").innerHTML = state.days.map((d, i) =>
+      `<option value="${i}" ${i === addDay ? "selected" : ""}>${dayChipLabel(d)} · ${d.stops.filter(s => !s.break).length} tempat</option>`).join("");
 
     $("#addCats").innerHTML = cats.map(c => {
-      const label = c === "all" ? "Semua" : c === "famous" ? "Terkenal" : c === "viral" ? "Viral" : CATS[c].label;
+      const label = c === "all" ? "Semua" : c === "famous" ? "Terkenal" : c === "viral" ? "Viral" : c === "custom" ? "Custom" : CATS[c].label;
       const count = c === "all"
         ? PLACES.length
         : c === "famous"
           ? PLACES.filter(p => p.famous).length
           : c === "viral"
             ? PLACES.filter(p => p.viral).length
-            : PLACES.filter(p => p.cat === c).length;
+            : c === "custom"
+              ? PLACES.filter(p => p.custom).length
+              : PLACES.filter(p => p.cat === c).length;
       return `<button type="button" class="fchip ${addFilter.cat === c ? "active" : ""}" data-add-cat="${c}">${label} · ${count}</button>`;
     }).join("");
 
     const hasStops = day.stops.some(s => s.id);
     const list = PLACES.filter(p => {
-      if (existing.has(p.id)) return false;
       if (addFilter.cat === "famous" && !p.famous) return false;
       if (addFilter.cat === "viral" && !p.viral) return false;
-      if (!["all", "famous", "viral"].includes(addFilter.cat) && p.cat !== addFilter.cat) return false;
+      if (addFilter.cat === "custom" && !p.custom) return false;
+      if (!["all", "famous", "viral", "custom"].includes(addFilter.cat) && p.cat !== addFilter.cat) return false;
       if (!q) return true;
       return `${p.name} ${p.area} ${p.address || ""} ${p.note} ${CATS[p.cat]?.label || ""}`.toLowerCase().includes(q);
     }).map(p => ({ p, near: minDistanceToDay(p, day) }))
@@ -1535,19 +1541,23 @@
 
     $("#addList").innerHTML = list.length
       ? list.map(({ p, near }) => {
-        return `<div class="add-row">
+        const inDay = existing.has(p.id);
+        return `<div class="add-row ${inDay ? "in-day" : ""}">
           <div class="add-main">
-            <b>${esc(p.name)}${p.famous ? ' <span class="tag-famous">Terkenal</span>' : ""}${p.viral ? ' <span class="tag-viral">Viral</span>' : ""}${p.approx ? " (lokasi perkiraan)" : ""}</b>
+            <b>${esc(p.name)}${p.famous ? ' <span class="tag-famous">Terkenal</span>' : ""}${p.viral ? ' <span class="tag-viral">Viral</span>' : ""}${p.custom ? ' <span class="tag-custom">Custom</span>' : ""}${p.approx ? " (lokasi perkiraan)" : ""}</b>
             <span>${CATS[p.cat]?.label || p.cat} · ${esc(p.area)} · ≈ ${fmtDist(near * 1.2)} ${hasStops ? "dari rute" : "dari titik awal"}</span>
             <span class="add-cost">${esc(costText(p))}</span>
           </div>
-          <button type="button" class="btn accent small" data-add-id="${p.id}">Tambah</button>
+          ${inDay
+            ? '<span class="in-day-label">Sudah ada</span>'
+            : `<button type="button" class="btn accent small" data-add-id="${p.id}">Tambah</button>`}
         </div>`;
       }).join("")
-      : `<div class="endcard"><span>Tidak ada tempat baru yang cocok.</span></div>`;
+      : `<div class="endcard"><span>Tidak ada tempat yang cocok.</span></div>`;
 
     const count = day.stops.filter(s => !s.break).length;
-    $("#addCount").textContent = `${count} tempat di hari ini · ${list.length} pilihan`;
+    const available = list.filter(p => !existing.has(p.id)).length;
+    $("#addCount").textContent = `${count} tempat di hari ini · ${available} bisa ditambah`;
   }
 
   /* ---------------- Google Maps custom place ---------------- */
@@ -2513,6 +2523,12 @@
 
     $("#addSearch").addEventListener("input", e => {
       addFilter.q = e.target.value;
+      renderAddList();
+    });
+
+    $("#addDay").addEventListener("change", e => {
+      addDay = Math.min(state.days.length - 1, Math.max(0, parseInt(e.target.value, 10) || 0));
+      $("#addTitle").textContent = dayLabel(state.days[addDay]);
       renderAddList();
     });
 

@@ -854,6 +854,7 @@ h1 {
 }
 .tag-famous { background: var(--accent-soft); color: var(--accent); }
 .tag-viral { background: #e5efe5; color: #3f6b4a; }
+.tag-custom { background: #e8eef5; color: #3d5a73; }
 .add-count { margin-right: auto; color: var(--muted); font-size: 12px; }
 
 .export-dialog { width: min(540px, calc(100% - 24px)); }
@@ -888,7 +889,7 @@ h1 {
 .export-option.primary span { color: rgba(251, 247, 239, .72); }
 .export-option.primary:hover { background: var(--accent); border-color: var(--accent); }
 .field.wide { margin-bottom: 10px; }
-.field.wide input { width: 100%; }
+.field.wide input, .field.wide select { width: 100%; }
 .coordrow { display: flex; gap: 10px; align-items: end; flex-wrap: wrap; }
 .coordrow .field { flex: 1; min-width: 130px; }
 .coordrow input { width: 100%; }
