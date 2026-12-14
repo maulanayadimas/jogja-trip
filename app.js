@@ -1009,6 +1009,8 @@
       const L = measureLeg(p);
       const drive = driveMinutes(L.dur);
       const inRoute = inDay.has(p.id) && measureMode !== "base";
+      const daysFor = placeDayIndices(p.id);
+      const selectedHas = daysFor.includes(activeDay);
       const distHtml = inRoute
         ? `<b>Di rute ${dayChipLabel(day)}</b>`
         : `<b>${fmtDist(L.dist)}</b> · ${drive} mnt ${measureLabel()}`;
@@ -1016,12 +1018,13 @@
         ? ' · <span class="inplan">ada di hari ini</span>'
         : "";
       const mapsHref = mapsDirectionsUrl(p.lat, p.lng);
-      return `<article class="place" data-id="${p.id}" data-cat="${p.cat}" data-maps="${esc(mapsHref)}">
+      return `<article class="place" data-id="${p.id}" data-cat="${p.cat}" data-days="${daysFor.join(",")}" data-maps="${esc(mapsHref)}">
         <div class="place-top">
           <h3>${esc(p.name)}${p.viral ? ' <span class="tag-viral">Viral</span>' : ""}${p.custom ? ' <span class="tag-custom">Custom</span>' : ""}${p.approx ? ' <span class="pill warn" title="Koordinat masih perkiraan">Lokasi perkiraan</span>' : ""}</h3>
           <span class="cat">${CATS[p.cat]?.label || p.cat}</span>
         </div>
         <p class="meta">${esc(p.area)} · ${esc(p.hours)}</p>
+        ${daysFor.length ? `<p class="day-presence">Ada di ${placeDaysLabel(daysFor)}</p>` : ""}
         ${p.address ? `<p class="addr">${esc(p.address)}</p>` : ""}
         ${p.note ? `<p class="note">${esc(p.note)}</p>` : ""}
         <a class="maps-link" href="${esc(mapsHref)}" target="_blank" rel="noopener noreferrer">Buka di Google Maps ↗</a>
@@ -1030,7 +1033,7 @@
           <span class="dist">${distHtml}${extraInDay}</span>
           <span class="addbox">
             <select data-dayselect aria-label="Pilih hari">${dayOptions}</select>
-            <button type="button" class="btn accent" data-add="${p.id}">Tambah</button>
+            <button type="button" class="btn accent" data-add="${p.id}" ${selectedHas ? "disabled" : ""}>${selectedHas ? "Sudah ada" : "Tambah"}</button>
           </span>
         </div>
       </article>`;
@@ -1504,6 +1507,14 @@
     return min;
   }
 
+  function placeDayIndices(id) {
+    return state.days.map((day, i) => day.stops.some(s => s.id === id) ? i : -1).filter(i => i >= 0);
+  }
+
+  function placeDaysLabel(indices) {
+    return indices.map(i => dayChipLabel(state.days[i])).join(", ");
+  }
+
   function renderAddList() {
     const day = state.days[addDay];
     if (!day) return;
@@ -1542,14 +1553,17 @@
     $("#addList").innerHTML = list.length
       ? list.map(({ p, near }) => {
         const inDay = existing.has(p.id);
+        const daysFor = placeDayIndices(p.id);
+        const otherDays = daysFor.filter(i => i !== addDay);
         return `<div class="add-row ${inDay ? "in-day" : ""}">
           <div class="add-main">
             <b>${esc(p.name)}${p.famous ? ' <span class="tag-famous">Terkenal</span>' : ""}${p.viral ? ' <span class="tag-viral">Viral</span>' : ""}${p.custom ? ' <span class="tag-custom">Custom</span>' : ""}${p.approx ? " (lokasi perkiraan)" : ""}</b>
             <span>${CATS[p.cat]?.label || p.cat} · ${esc(p.area)} · ≈ ${fmtDist(near * 1.2)} ${hasStops ? "dari rute" : "dari titik awal"}</span>
             <span class="add-cost">${esc(costText(p))}</span>
+            ${otherDays.length ? `<span class="day-presence">Juga di ${placeDaysLabel(otherDays)}</span>` : ""}
           </div>
           ${inDay
-            ? '<span class="in-day-label">Sudah ada</span>'
+            ? `<span class="in-day-label">Sudah ada di ${dayChipLabel(day)}</span>`
             : `<button type="button" class="btn accent small" data-add-id="${p.id}">Tambah</button>`}
         </div>`;
       }).join("")
@@ -2501,6 +2515,19 @@
       if (!btn) return;
       filter.cat = btn.dataset.cat;
       renderExplore();
+    });
+
+    $("#exploreGrid").addEventListener("change", e => {
+      if (!e.target.matches("[data-dayselect]")) return;
+      const card = e.target.closest(".place");
+      if (!card) return;
+      const days = (card.dataset.days || "").split(",").filter(Boolean).map(Number);
+      const has = days.includes(parseInt(e.target.value, 10));
+      const btn = card.querySelector("[data-add]");
+      if (btn) {
+        btn.disabled = has;
+        btn.textContent = has ? "Sudah ada" : "Tambah";
+      }
     });
 
     $("#exploreGrid").addEventListener("click", e => {
