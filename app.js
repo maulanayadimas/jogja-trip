@@ -799,7 +799,16 @@
       <div class="dayhead">
         <div class="daytitle">
           <h2>${dayLabel(day)}</h2>
-          <p class="day-sub">${nStops} tempat · ${fmtDist(comp.totalDist)} · ${fmtDur(comp.totalDrive)} berkendara · <button type="button" class="linkbtn" id="dayStartBtn" title="Ubah titik awal hari ini">Titik awal: ${esc(dayStartPoint(day).name)}</button>${day.startPoint ? ` · <button type="button" class="linkbtn" id="resetDayStartInline">pakai utama</button>` : ""}</p>
+          <p class="day-sub">${nStops} tempat · ${fmtDist(comp.totalDist)} · ${fmtDur(comp.totalDrive)} berkendara</p>
+          <div class="daystart-row">
+            <button type="button" class="daystart-chip" id="dayStartBtn" title="Ubah titik awal khusus hari ini">
+              <span>Titik awal hari</span>
+              <b>${esc(dayStartPoint(day).name)}</b>
+            </button>
+            ${day.startPoint
+              ? '<span class="daystart-note">khusus hari ini</span><button type="button" class="linkbtn" id="resetDayStartInline">pakai utama</button>'
+              : '<span class="daystart-note">ikut titik awal utama</span>'}
+          </div>
         </div>
         <div class="daytools">
           <div class="clock">
@@ -1165,6 +1174,9 @@
     $("#baseTitle").textContent = editingDay ? `Titik awal ${dayChipLabel(editingDay)}` : "Ubah titik awal utama";
     $("#resetDayStart").hidden = !(editingDay && editingDay.startPoint);
     $("#saveBase").textContent = editingDay ? "Simpan titik awal hari" : "Simpan titik awal";
+    $("#baseScopeNote").textContent = editingDay
+      ? `Titik awal ini hanya untuk ${dayLabel(editingDay)}. Hari lain tidak berubah.`
+      : "Titik awal utama berlaku untuk semua hari yang belum punya titik awal sendiri.";
     $("#baseNameInput").value = draft.name;
     $("#baseLat").value = draft.lat.toFixed(6);
     $("#baseLng").value = draft.lng.toFixed(6);

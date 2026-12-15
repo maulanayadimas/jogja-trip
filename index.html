@@ -23,7 +23,8 @@
         <p class="sub">
           <span id="tripMeta">5 malam · 30 tempat</span>
           <span class="dotsep" aria-hidden="true">·</span>
-          <button id="baseBtn" class="linkbtn" type="button"><span id="baseName">Kos putri Bu Tuti</span><span class="chev" aria-hidden="true">▾</span></button>
+          <span class="base-label">Titik awal utama</span>
+          <button id="baseBtn" class="linkbtn" type="button" title="Berlaku untuk semua hari yang belum punya titik awal sendiri"><span id="baseName">Kos putri Bu Tuti</span><span class="chev" aria-hidden="true">▾</span></button>
         </p>
       </div>
       <div class="topbar-actions">
@@ -89,6 +90,7 @@
         </div>
         <button type="button" class="iconbtn" id="closeBase" aria-label="Tutup">×</button>
       </header>
+      <p class="scope-note" id="baseScopeNote">Titik awal utama berlaku untuk semua hari yang belum punya titik awal sendiri.</p>
       <p class="hint">Cari alamat, tempel link Google Maps, klik peta, atau isi koordinat. Semua jarak dan jam di rencana langsung dihitung ulang.</p>
       <label class="field wide"><span>Nama titik</span><input id="baseNameInput" type="text" autocomplete="off"></label>
       <label class="field wide"><span>Cari tempat / link Google Maps</span><input id="baseSearch" type="text" placeholder="Alamat, share.google, maps.app.goo.gl, atau koordinat…" autocomplete="off"></label>

@@ -1121,3 +1121,30 @@ h1 {
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
 }.btn[hidden] { display: none; }
+
+.base-label { font-size: 10px; text-transform: uppercase; letter-spacing: .1em; font-weight: 650; color: var(--muted); }
+.daystart-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.daystart-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--line-strong);
+  background: var(--paper);
+  border-radius: 999px;
+  padding: 5px 10px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.daystart-chip b { color: var(--ink); font-weight: 650; }
+.daystart-chip:hover { border-color: var(--accent); color: var(--accent); }
+.daystart-note { font-size: 10px; font-weight: 650; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+.scope-note {
+  margin: 8px 0 0;
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: #f3eee4;
+  border: 1px solid #e9e0d2;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
