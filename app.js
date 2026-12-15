@@ -242,6 +242,18 @@
     s.days.forEach(day => {
       if (typeof day.start !== "string" || !/^\d{1,2}:\d{2}$/.test(day.start)) day.start = "09:00";
       day.returnToBase = typeof day.returnToBase === "boolean" ? day.returnToBase : true;
+      if (day.startPoint) {
+        const sp = day.startPoint;
+        if (isFinite(sp.lat) && isFinite(sp.lng)) {
+          day.startPoint = {
+            name: typeof sp.name === "string" && sp.name.trim() ? sp.name : "Titik awal",
+            lat: +sp.lat,
+            lng: +sp.lng
+          };
+        } else {
+          delete day.startPoint;
+        }
+      }
       day.stops = day.stops.filter(st => st && (st.break || PLACE_BY_ID[st.id]));
     });
     return s;
@@ -574,6 +586,32 @@
     return legIdx(i, j).dist;
   }
 
+  function isSamePoint(a, b) {
+    return a && b && Math.abs(a.lat - b.lat) < 1e-6 && Math.abs(a.lng - b.lng) < 1e-6;
+  }
+
+  function dayStartPoint(day) {
+    const sp = day && day.startPoint;
+    if (sp && isFinite(sp.lat) && isFinite(sp.lng)) return sp;
+    return state.base;
+  }
+
+  function legFromPoint(point, toId) {
+    if (isSamePoint(point, state.base)) return leg("base", toId);
+    const p = PLACE_BY_ID[toId];
+    if (!p) return { dist: 0, dur: 0, exact: false };
+    const km = haversine(point, p) * 1.32 / 1000;
+    return { dist: km * 1000, dur: (km / 32 * 60 + 2) * 60, exact: false };
+  }
+
+  function legToPoint(fromId, point) {
+    if (isSamePoint(point, state.base)) return leg(fromId, "base");
+    const p = PLACE_BY_ID[fromId];
+    if (!p) return { dist: 0, dur: 0, exact: false };
+    const km = haversine(p, point) * 1.32 / 1000;
+    return { dist: km * 1000, dur: (km / 32 * 60 + 2) * 60, exact: false };
+  }
+
   function driveMinutes(seconds) {
     return Math.max(1, Math.round(seconds / 60 * 1.1));
   }
@@ -582,7 +620,8 @@
 
   function computeDay(day) {
     let t = parseTime(day.start);
-    let prev = "base";
+    const startPoint = dayStartPoint(day);
+    let prev = null;
     let totalDist = 0;
     let totalDrive = 0;
     const items = [];
@@ -595,7 +634,7 @@
       }
       const p = PLACE_BY_ID[stop.id];
       if (!p) return;
-      const L = leg(prev, stop.id);
+      const L = prev === null ? legFromPoint(startPoint, stop.id) : leg(prev, stop.id);
       const drive = driveMinutes(L.dur);
       t += drive;
       totalDist += L.dist;
@@ -618,7 +657,7 @@
 
     let returned = false;
     if (day.returnToBase && day.stops.length) {
-      const L = leg(prev, "base");
+      const L = legToPoint(prev, startPoint);
       const drive = driveMinutes(L.dur);
       t += drive;
       totalDist += L.dist;
@@ -760,7 +799,7 @@
       <div class="dayhead">
         <div class="daytitle">
           <h2>${dayLabel(day)}</h2>
-          <p class="day-sub">${nStops} tempat · ${fmtDist(comp.totalDist)} · ${fmtDur(comp.totalDrive)} berkendara</p>
+          <p class="day-sub">${nStops} tempat · ${fmtDist(comp.totalDist)} · ${fmtDur(comp.totalDrive)} berkendara · <button type="button" class="linkbtn" id="dayStartBtn" title="Ubah titik awal hari ini">Titik awal: ${esc(dayStartPoint(day).name)}</button>${day.startPoint ? ` · <button type="button" class="linkbtn" id="resetDayStartInline">pakai utama</button>` : ""}</p>
         </div>
         <div class="daytools">
           <div class="clock">
@@ -892,22 +931,25 @@
     planMarkers.clearLayers();
     planLine.clearLayers();
 
-    L.marker([state.base.lat, state.base.lng], { icon: baseIcon() })
+    const day = state.days[activeDay];
+    const start = dayStartPoint(day);
+
+    L.marker([start.lat, start.lng], { icon: baseIcon() })
       .addTo(planMarkers)
-      .bindPopup(`<strong>Titik awal</strong><span class="popdist">${esc(state.base.name)}</span>`);
+      .bindPopup(`<strong>Titik awal ${dayChipLabel(day)}</strong><span class="popdist">${esc(start.name)}</span>`);
 
     const stops = comp.items.filter(i => i.type === "place");
-    const coords = [[state.base.lat, state.base.lng]];
+    const coords = [[start.lat, start.lng]];
     stops.forEach((it, i) => {
       coords.push([it.place.lat, it.place.lng]);
       L.marker([it.place.lat, it.place.lng], { icon: stopIcon(i + 1, it.place.cat) })
         .addTo(planMarkers)
         .bindPopup(`<strong>${esc(it.place.name)}</strong><span class="popdist">${fmtTime(it.arrive)}–${fmtTime(it.depart)} · ${esc(it.place.area)}</span>`);
     });
-    if (state.days[activeDay].returnToBase && stops.length) coords.push([state.base.lat, state.base.lng]);
+    if (day.returnToBase && stops.length) coords.push([start.lat, start.lng]);
 
     if (coords.length < 2) {
-      mapPlan.setView([state.base.lat, state.base.lng], 13);
+      mapPlan.setView([start.lat, start.lng], 13);
       return;
     }
     mapPlan.fitBounds(L.latLngBounds(coords), { padding: [34, 34] });
@@ -962,14 +1004,16 @@
 
   function measureLeg(p) {
     if (measureMode === "base") return leg("base", p.id);
-    const ids = dayRouteIds();
-    let best = null;
-    for (const id of ids) {
-      if (id === p.id) return { dist: 0, dur: 0, exact: true };
-      const L = leg(id, p.id);
-      if (!best || L.dist < best.dist) best = L;
+    const day = state.days[activeDay];
+    if (!day) return leg("base", p.id);
+    const start = dayStartPoint(day);
+    let best = legFromPoint(start, p.id);
+    for (const stop of day.stops.filter(s => s.id)) {
+      if (stop.id === p.id) return { dist: 0, dur: 0, exact: true };
+      const L = leg(stop.id, p.id);
+      if (L.dist < best.dist) best = L;
     }
-    return best || leg("base", p.id);
+    return best;
   }
 
   function filteredPlaces() {
@@ -1066,12 +1110,13 @@
     }
     exploreMarkers.clearLayers();
 
-    L.marker([state.base.lat, state.base.lng], { icon: baseIcon() })
-      .addTo(exploreMarkers)
-      .bindPopup(`<strong>Titik awal</strong><span class="popdist">${esc(state.base.name)}</span>`);
-
-    const bounds = [[state.base.lat, state.base.lng]];
     const day = state.days[activeDay];
+    const focus = measureMode === "base" ? state.base : dayStartPoint(day);
+    L.marker([focus.lat, focus.lng], { icon: baseIcon() })
+      .addTo(exploreMarkers)
+      .bindPopup(`<strong>Titik awal</strong><span class="popdist">${esc(focus.name)}</span>`);
+
+    const bounds = [[focus.lat, focus.lng]];
     const inDay = new Set(day ? day.stops.filter(s => s.id).map(s => s.id) : []);
     list.forEach(p => {
       const Lg = measureLeg(p);
@@ -1109,9 +1154,17 @@
   let baseMarker = null;
   let draft = null;
   let baseSearchTimer = null;
+  let baseEditDay = null;
 
-  function openBaseDialog() {
-    draft = { ...state.base };
+  function openBaseDialog(dayIndex = null) {
+    baseEditDay = Number.isInteger(dayIndex) ? dayIndex : null;
+    const editingDay = baseEditDay !== null ? state.days[baseEditDay] : null;
+    const source = editingDay ? dayStartPoint(editingDay) : state.base;
+    draft = { ...source };
+    $("#baseEyebrow").textContent = editingDay ? "Titik awal hari" : "Titik awal utama";
+    $("#baseTitle").textContent = editingDay ? `Titik awal ${dayChipLabel(editingDay)}` : "Ubah titik awal utama";
+    $("#resetDayStart").hidden = !(editingDay && editingDay.startPoint);
+    $("#saveBase").textContent = editingDay ? "Simpan titik awal hari" : "Simpan titik awal";
     $("#baseNameInput").value = draft.name;
     $("#baseLat").value = draft.lat.toFixed(6);
     $("#baseLng").value = draft.lng.toFixed(6);
@@ -1163,10 +1216,37 @@
     if (q.length < 3) { box.hidden = true; return; }
     box.hidden = false;
 
+    if (/share\.google|maps\.app\.goo\.gl|goo\.gl\/maps/i.test(q)) {
+      box.innerHTML = `<div class="empty">Membaca link Google Maps…</div>`;
+      try {
+        const res = await fetch(`/api/resolve?url=${encodeURIComponent(q)}`, { cache: "no-store" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        const coords = (data.lat != null && data.lng != null) ? [data.lat, data.lng] : parseCoords(data.url || "");
+        if (coords) {
+          setDraft(coords[0], coords[1], true);
+          if (data.name) $("#baseNameInput").value = data.name;
+          box.innerHTML = `<div class="empty">Link terbaca: ${esc(data.name || "lokasi")} (${coords[0].toFixed(5)}, ${coords[1].toFixed(5)})</div>`;
+          return;
+        }
+        if (data.name) {
+          $("#baseSearch").value = data.name;
+          await runBaseSearch();
+          return;
+        }
+        box.innerHTML = `<div class="empty">Link terbaca, tapi lokasi tidak ditemukan. Klik peta atau isi koordinat.</div>`;
+      } catch {
+        box.innerHTML = `<div class="empty">Link pendek butuh /api/resolve (Vercel). Salin URL panjang atau koordinat.</div>`;
+      }
+      return;
+    }
+
     const coords = parseCoordText(q);
     if (coords) {
+      const nm = parseMapsName(q);
       setDraft(coords[0], coords[1], true);
-      box.innerHTML = `<button type="button" data-lat="${coords[0]}" data-lng="${coords[1]}" data-name="Titik dari tautan">
+      if (nm) $("#baseNameInput").value = nm;
+      box.innerHTML = `<button type="button" data-lat="${coords[0]}" data-lng="${coords[1]}" data-name="${esc(nm || "Titik dari tautan")}">
         Koordinat terdeteksi: ${coords[0].toFixed(6)}, ${coords[1].toFixed(6)}
         <span class="rsub">Klik untuk memakai titik ini, lalu simpan.</span>
       </button>`;
@@ -1201,18 +1281,39 @@
       toast("Koordinat tidak valid.");
       return;
     }
-    state.base = {
-      name: $("#baseNameInput").value.trim() || "Titik awal",
-      lat, lng
-    };
-    exploreInitialized = false;
+    const name = $("#baseNameInput").value.trim() || "Titik awal";
+    const editingDay = baseEditDay !== null ? state.days[baseEditDay] : null;
+
+    if (editingDay) {
+      editingDay.startPoint = { name, lat, lng };
+      persist();
+      $("#baseDialog").close();
+      render();
+      toast(`Titik awal ${dayChipLabel(editingDay)} diperbarui.`);
+    } else {
+      state.base = { name, lat, lng };
+      exploreInitialized = false;
+      persist();
+      $("#baseDialog").close();
+      matrix = null;
+      matrixSig = "";
+      render();
+      ensureMatrix();
+      toast("Titik awal utama diperbarui. Jarak dihitung ulang.");
+    }
+    baseEditDay = null;
+  }
+
+  function resetDayStart() {
+    if (baseEditDay === null) return;
+    const day = state.days[baseEditDay];
+    if (!day) return;
+    delete day.startPoint;
     persist();
     $("#baseDialog").close();
-    matrix = null;
-    matrixSig = "";
     render();
-    ensureMatrix();
-    toast("Titik awal diperbarui. Jarak dihitung ulang.");
+    toast(`Titik awal ${dayChipLabel(day)} kembali ke titik awal utama.`);
+    baseEditDay = null;
   }
 
   /* ---------------- interactions ---------------- */
@@ -1389,6 +1490,10 @@
   }
 
   function optimizeDay(day) {
+    if (!isSamePoint(dayStartPoint(day), state.base)) {
+      toast("Optimalkan belum mendukung titik awal khusus per hari.");
+      return;
+    }
     const stops = day.stops.filter(s => !s.break);
     if (stops.length < 3) { toast("Minimal 3 tempat untuk optimasi."); return; }
 
@@ -1501,7 +1606,7 @@
   }
 
   function minDistanceToDay(place, day) {
-    const pts = [state.base, ...day.stops.filter(s => s.id && PLACE_BY_ID[s.id]).map(s => PLACE_BY_ID[s.id])];
+    const pts = [dayStartPoint(day), ...day.stops.filter(s => s.id && PLACE_BY_ID[s.id]).map(s => PLACE_BY_ID[s.id])];
     let min = Infinity;
     pts.forEach(q => { min = Math.min(min, haversine(place, q)); });
     return min;
@@ -2100,7 +2205,7 @@
       const dc = dayCosts(day);
       return `<section class="print-day">
         <h2>${esc(dayLabel(day))}</h2>
-        <p class="print-meta">${n} tempat · mulai ${fmtTime(parseTime(day.start))} · selesai ${fmtTime(comp.end)} · ${fmtDist(comp.totalDist)} · ${fmtDur(comp.totalDrive)} berkendara</p>
+        <p class="print-meta">${n} tempat · titik awal ${esc(dayStartPoint(day).name)} · mulai ${fmtTime(parseTime(day.start))} · selesai ${fmtTime(comp.end)} · ${fmtDist(comp.totalDist)} · ${fmtDur(comp.totalDrive)} berkendara</p>
         <p class="print-daycost">Biaya: tiket ${fmtRange(dc.ticket[0], dc.ticket[1])} · F&B ${fmtRange(dc.food[0], dc.food[1])} · transport ${fmtRange(dc.transport[0], dc.transport[1])} · total ${fmtRange(dc.total[0], dc.total[1])}/orang</p>
         <table class="print-table">
           <thead><tr><th>Jam</th><th>Tempat</th><th>Durasi</th><th>Jarak</th><th>Biaya</th><th>Catatan</th></tr></thead>
@@ -2113,7 +2218,7 @@
     return `<header class="print-head">
       <h1>Jogja, 23–28 Desember 2026</h1>
       <p class="print-sub">
-        Titik awal: ${esc(state.base.name)} · ${data.placeCount} tempat · ${fmtDist(data.totalDist)} · ${fmtDur(data.totalDrive)} berkendara<br>
+        Titik awal utama: ${esc(state.base.name)} · ${data.placeCount} tempat · ${fmtDist(data.totalDist)} · ${fmtDur(data.totalDrive)} berkendara<br>
         Mulai ${esc(firstLabel)} pukul ${fmtTime(data.start)} · selesai ${esc(lastLabel)} pukul ${fmtTime(data.end)}<br>
         Estimasi per orang: ${esc(costSummaryText())}
       </p>
@@ -2190,7 +2295,7 @@
       doc.setFont("helvetica", "normal");
       doc.setFontSize(8.8);
       doc.setTextColor(110, 100, 88);
-      doc.text(pdfSafe(`Titik awal: ${state.base.name}  |  ${data.placeCount} tempat  |  ${fmtDist(data.totalDist)}  |  ${fmtDur(data.totalDrive)} berkendara`), M, y);
+      doc.text(pdfSafe(`Titik awal utama: ${state.base.name}  |  ${data.placeCount} tempat  |  ${fmtDist(data.totalDist)}  |  ${fmtDur(data.totalDrive)} berkendara`), M, y);
       y += 4.4;
       doc.text(pdfSafe(`Mulai ${dayLabel(data.firstDay)} pukul ${fmtTime(data.start)}  |  selesai ${dayLabel(data.lastDay)} pukul ${fmtTime(data.end)}`), M, y);
       y += 4.4;
@@ -2221,7 +2326,7 @@
         doc.setFont("helvetica", "normal");
         doc.setFontSize(8.2);
         doc.setTextColor(115, 105, 92);
-        doc.text(pdfSafe(`${n} tempat  |  mulai ${fmtTime(parseTime(day.start))}  |  selesai ${fmtTime(comp.end)}  |  ${fmtDist(comp.totalDist)}  |  ${fmtDur(comp.totalDrive)} berkendara`), M, y + 4.3);
+        doc.text(pdfSafe(`${n} tempat  |  awal ${dayStartPoint(day).name}  |  mulai ${fmtTime(parseTime(day.start))}  |  selesai ${fmtTime(comp.end)}  |  ${fmtDist(comp.totalDist)}  |  ${fmtDur(comp.totalDrive)} berkendara`), M, y + 4.3);
         const dc = dayCosts(day);
         doc.setFontSize(7.3);
         doc.setTextColor(140, 110, 70);
@@ -2345,10 +2450,11 @@
       });
     });
 
-    $("#baseBtn").addEventListener("click", openBaseDialog);
+    $("#baseBtn").addEventListener("click", () => openBaseDialog());
     $("#closeBase").addEventListener("click", () => $("#baseDialog").close());
     $("#cancelBase").addEventListener("click", () => $("#baseDialog").close());
     $("#saveBase").addEventListener("click", saveBase);
+    $("#resetDayStart").addEventListener("click", resetDayStart);
 
     $("#geoBtn").addEventListener("click", () => {
       if (!navigator.geolocation) { toast("Perangkat tidak mendukung lokasi."); return; }
@@ -2409,6 +2515,14 @@
 
     $("#dayHeader").addEventListener("click", e => {
       if (e.target.closest("#addPlaceBtn")) { openAddDialog(); return; }
+      if (e.target.closest("#dayStartBtn")) { openBaseDialog(activeDay); return; }
+      if (e.target.closest("#resetDayStartInline")) {
+        delete state.days[activeDay].startPoint;
+        persist();
+        renderPlan();
+        toast("Titik awal hari kembali ke titik awal utama.");
+        return;
+      }
       if (e.target.closest("#optimizeBtn")) optimizeDay(state.days[activeDay]);
     });
 
@@ -2546,6 +2660,7 @@
 
     $("#baseDialog").addEventListener("close", () => {
       clearTimeout(baseSearchTimer);
+      baseEditDay = null;
     });
 
     $("#addSearch").addEventListener("input", e => {

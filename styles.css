@@ -1120,4 +1120,4 @@ h1 {
 
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
-}
+}.btn[hidden] { display: none; }
