@@ -108,8 +108,63 @@
     gocar: {
       label: "Mobil online", perKm: 4500, base: 10000, daily: 0, parking: 0,
       capacity: 4, online: true, note: "±Rp4.500/km + biaya dasar; 1 mobil untuk 4 orang."
+    },
+    rental_motor: {
+      label: "Sewa motor (Booyah)", perKm: 10000 / 45, daily: 60000, parking: 2000,
+      capacity: 2, online: false, rentalMotor: true,
+      note: "Honda Beat Rp60 rb/hari · Booyah, depan Stasiun Lempuyangan · 2 helm SNI + jas hujan."
     }
   };
+
+  const MOTOR_RENTALS = [
+    { id: "beat", name: "Honda Beat FI", price: 60000 },
+    { id: "vario110", name: "Honda Vario 110 FI", price: 65000 },
+    { id: "genio", name: "Honda Genio New", price: 70000 },
+    { id: "xride", name: "Yamaha X-Ride 125 New", price: 70000 },
+    { id: "beat-street", name: "Honda Beat Street", price: 75000 },
+    { id: "vario125", name: "Honda Vario 125 FI", price: 75000 },
+    { id: "vario150", name: "Honda Vario 150", price: 85000 },
+    { id: "nmax", name: "Yamaha NMAX", price: 120000 }
+  ];
+
+  const MOTOR_VENDORS = [
+    {
+      name: "Booyah Rental Motor",
+      area: "Depan Stasiun Lempuyangan",
+      lempuyangan: true,
+      map: "https://www.google.com/maps/search/?api=1&query=Stasiun+Lempuyangan+Yogyakarta",
+      site: "https://booyahjogja.com/",
+      wa: "https://api.whatsapp.com/send?phone=6282137074866&text=Halo%20Booyah%2C%20saya%20mau%20sewa%20motor%20di%20Jogja",
+      prices: "Beat Rp60 rb · Vario 110 Rp65 rb · Genio/X-Ride Rp70 rb · Beat Street/Vario 125 Rp75 rb · Vario 150 Rp85 rb · NMAX Rp120 rb",
+      notes: "2 helm SNI + jas hujan. E-KTP + 1 ID pendukung + SIM C. Khusus domisili luar Jogja."
+    },
+    {
+      name: "Frent Jogja",
+      area: "Antar-jemput area Jogja (radius 3 km)",
+      site: "https://frentjogja.com/tarif-sewa-motor-jogja/",
+      wa: "",
+      prices: "Beat Rp70–80 rb · Beat Street/Genio Rp80 rb · Scoopy/Vario 125/Fazzio Rp90 rb · Vario 160/Filano/Stylo Rp105 rb · NMAX/PCX Rp130 rb · Vespa Rp150 rb",
+      notes: "2 helm SNI + 2 jas hujan. Weekend/high season bisa beda. Add-on helm anak Rp5 rb, kursi anak/phone holder Rp20 rb."
+    },
+    {
+      name: "Sindu Trans",
+      area: "Antar-jemput hotel/stasiun area Jogja",
+      site: "https://www.sindutrans.com/sewa-motor-jogja/",
+      wa: "https://wa.me/6287829609156?text=Halo%20Sindu%20Trans%2C%20saya%20mau%20sewa%20motor%20di%20Jogja",
+      prices: "Beat/Vario 125 Rp75 rb · NMAX/PCX Rp100 rb · 3 hari Rp200–275 rb · mingguan Rp400–550 rb",
+      notes: "Gratis 2 helm + jas hujan. KTP + SIM C. Layanan 24 jam; harga final via WhatsApp."
+    },
+    {
+      name: "AY Rental Motor",
+      area: "Kantor Pandeyan / drop point Lempuyangan",
+      lempuyangan: true,
+      map: "https://www.google.com/maps/search/?api=1&query=Stasiun+Lempuyangan+Yogyakarta",
+      site: "https://link.ayrentalmotor.com/",
+      wa: "https://wa.me/628559000794?text=Halo%20AY%20Rental%2C%20saya%20mau%20sewa%20motor%20di%20Jogja",
+      prices: "Mio M3 Rp60 rb · Beat Street Rp75 rb · Scoopy Rp85 rb · Vario 125 Rp100 rb · Stylo Rp120 rb · PCX Rp130 rb · ADV Rp150 rb · Vespa Rp195 rb",
+      notes: "Khusus KTP luar Jogja. Gratis antar-jemput 5 km. 2 helm, 2 jas hujan, phone holder."
+    }
+  ];
 
   const COST_DEFAULTS = {
     budaya: { ticket: [10000, 50000], food: [0, 0] },
@@ -237,6 +292,7 @@
     s.base.name = typeof s.base.name === "string" && s.base.name.trim() ? s.base.name : "Titik awal";
     if (!TRANSPORT_MODES[s.transportMode]) s.transportMode = "motor";
     s.travelers = Math.min(8, Math.max(1, parseInt(s.travelers, 10) || 2));
+    if (!MOTOR_RENTALS.some(x => x.id === s.motorRental)) s.motorRental = "beat";
     s.days = s.days.filter(day => day && typeof day === "object" && typeof day.date === "string" && Array.isArray(day.stops));
     if (!s.days.length) return null;
     s.days.forEach(day => {
@@ -333,8 +389,19 @@
     return km * mode.perKm * vehicles + (mode.daily || 0) * vehicles + (mode.parking || 0) * vehicles;
   }
 
-  function planTransport() {
+  function currentTransportMode() {
     const mode = TRANSPORT_MODES[state.transportMode] || TRANSPORT_MODES.motor;
+    if (!mode.rentalMotor) return mode;
+    const bike = MOTOR_RENTALS.find(x => x.id === state.motorRental) || MOTOR_RENTALS[0];
+    return {
+      ...mode,
+      daily: bike.price,
+      note: `${bike.name} · ${fmtRp(bike.price)}/hari · Booyah, depan Stasiun Lempuyangan.`
+    };
+  }
+
+  function planTransport() {
+    const mode = currentTransportMode();
     const travelers = Math.min(8, Math.max(1, parseInt(state.travelers, 10) || 2));
     const days = state.days.length;
     let dist = 0;
@@ -363,7 +430,7 @@
       food[0] += +c.food[0] || 0;
       food[1] += +c.food[1] || 0;
     });
-    const mode = TRANSPORT_MODES[state.transportMode] || TRANSPORT_MODES.motor;
+    const mode = currentTransportMode();
     const travelers = Math.min(8, Math.max(1, parseInt(state.travelers, 10) || 2));
     const transportTotal = transportPerDay(day, comp, mode, travelers);
     const tp = transportTotal / travelers;
@@ -378,7 +445,7 @@
   }
 
   function transportLegCost(meters, day, comp) {
-    const mode = TRANSPORT_MODES[state.transportMode] || TRANSPORT_MODES.motor;
+    const mode = currentTransportMode();
     const travelers = Math.min(8, Math.max(1, parseInt(state.travelers, 10) || 2));
     const km = Math.max(0, meters / 1000);
     const vehicles = mode.capacity === 1 ? travelers : Math.ceil(travelers / mode.capacity);
@@ -400,6 +467,37 @@
     return `tiket ${fmtRange(c.ticket[0], c.ticket[1])} · F&B ${fmtRange(c.food[0], c.food[1])} · transport ${fmtRange(tp[0], tp[1])} per orang (${t.mode.label}, ${t.travelers} orang)`;
   }
 
+  function renderMotorRef() {
+    const vendorCard = v => `<article class="motorvendor ${v.lempuyangan ? "lempuyangan" : ""}">
+      <div class="motorvendor-top">
+        <h4>${esc(v.name)}</h4>
+        ${v.lempuyangan ? '<span class="tag-lempuyangan">Lempuyangan</span>' : ""}
+      </div>
+      <span class="motorvendor-area">${esc(v.area)}</span>
+      <p class="motorprice">${esc(v.prices)}</p>
+      <p class="note">${esc(v.notes)}</p>
+      <div class="motorlinks">
+        <a href="${esc(v.site)}" target="_blank" rel="noopener noreferrer">Buka situs</a>
+        ${v.wa ? `<a href="${esc(v.wa)}" target="_blank" rel="noopener noreferrer">WhatsApp</a>` : ""}
+        ${v.map ? `<a href="${esc(v.map)}" target="_blank" rel="noopener noreferrer">Peta Lempuyangan</a>` : ""}
+      </div>
+    </article>`;
+    const near = MOTOR_VENDORS.filter(v => v.lempuyangan);
+    const other = MOTOR_VENDORS.filter(v => !v.lempuyangan);
+    return `<section class="motorref">
+      <div class="motorref-head">
+        <div><p class="eyebrow">Referensi transport</p><h3>Sewa motor Jogja</h3></div>
+        <button type="button" class="btn ghost small" data-use-motor>Pakai mode sewa motor</button>
+      </div>
+      <p class="muted">Harga per hari, 24 jam. Cek ketersediaan dan syarat final lewat masing-masing vendor.</p>
+      <h4 class="motorref-sub">Sekitar Stasiun Lempuyangan</h4>
+      <div class="motorvendors">${near.map(vendorCard).join("")}</div>
+      <h4 class="motorref-sub">Alternatif antar-jemput</h4>
+      <div class="motorvendors">${other.map(vendorCard).join("")}</div>
+      <p class="costnote">Harga dari situs resmi vendor (Desember 2026); bisa berubah saat high season. Booyah dan AY punya titik di/depan Stasiun Lempuyangan.</p>
+    </section>`;
+  }
+
   function renderCostCard() {
     const c = planCosts();
     const t = planTransport();
@@ -410,6 +508,11 @@
     ];
     const opts = Object.entries(TRANSPORT_MODES).map(([key, m]) =>
       `<option value="${key}" ${state.transportMode === key ? "selected" : ""}>${m.label}</option>`).join("");
+    const bikeOpts = MOTOR_RENTALS.map(b =>
+      `<option value="${b.id}" ${state.motorRental === b.id ? "selected" : ""}>${b.name} · ${fmtRp(b.price)}</option>`).join("");
+    const bikeField = state.transportMode === "rental_motor"
+      ? `<label class="field"><span>Motor</span><select id="motorRental">${bikeOpts}</select></label>`
+      : "";
     const dayRows = state.days.map(day => {
       const dc = dayCosts(day);
       return `<div class="daycost-row">
@@ -428,6 +531,7 @@
       <div class="costcontrols">
         <label class="field"><span>Moda transport</span><select id="transportMode">${opts}</select></label>
         <label class="field"><span>Jumlah orang</span><input id="travelers" type="number" min="1" max="8" value="${t.travelers}"></label>
+        ${bikeField}
       </div>
       <div class="costgrid">
         <div><b>${fmtRange(c.ticket[0], c.ticket[1])}</b><span>Tiket masuk</span></div>
@@ -893,6 +997,7 @@
         <div class="daycostline">Estimasi hari ini: tiket <b>${fmtRange(dc.ticket[0], dc.ticket[1])}</b> · F&B <b>${fmtRange(dc.food[0], dc.food[1])}</b> · transport <b>${fmtRange(dc.transport[0], dc.transport[1])}</b> · total <b>${fmtRange(dc.total[0], dc.total[1])}</b>/orang</div>
       </div>
       ${renderCostCard()}
+      ${renderMotorRef()}
       <div class="resetrow"><button type="button" id="resetBtn">Kembalikan rencana awal</button></div>`;
 
     $("#planBody").innerHTML = html;
@@ -1389,7 +1494,8 @@
       days: state.days,
       customPlaces,
       transportMode: state.transportMode,
-      travelers: state.travelers
+      travelers: state.travelers,
+      motorRental: state.motorRental
     };
   }
 
@@ -2539,6 +2645,13 @@
     });
 
     $("#planBody").addEventListener("click", e => {
+      if (e.target.closest("[data-use-motor]")) {
+        state.transportMode = "rental_motor";
+        persist();
+        renderPlan();
+        toast("Mode transport: sewa motor Booyah.");
+        return;
+      }
       if (e.target.closest("[data-add-day]")) { openAddDialog(); return; }
 
       if (e.target.closest("#resetBtn")) {
@@ -2611,6 +2724,8 @@
         state.transportMode = e.target.value;
       } else if (e.target.id === "travelers") {
         state.travelers = Math.min(8, Math.max(1, parseInt(e.target.value, 10) || 2));
+      } else if (e.target.id === "motorRental") {
+        state.motorRental = e.target.value;
       } else {
         return;
       }

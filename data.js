@@ -102,6 +102,7 @@ window.DEFAULT_STATE = {
   },
   transportMode: "motor",
   travelers: 2,
+  motorRental: "beat",
   days: [
     {
       date: "2026-12-23",
