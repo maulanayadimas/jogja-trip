@@ -1608,10 +1608,6 @@
   }
 
   function optimizeDay(day) {
-    if (!isSamePoint(dayStartPoint(day), state.base)) {
-      toast("Optimalkan belum mendukung titik awal khusus per hari.");
-      return;
-    }
     const stops = day.stops.filter(s => !s.break);
     if (stops.length < 3) { toast("Minimal 3 tempat untuk optimasi."); return; }
 
@@ -1632,51 +1628,56 @@
       }
     });
 
-    const idx = id => PLACE_INDEX.get(id);
+    const start = dayStartPoint(day);
+    const useBase = isSamePoint(start, state.base);
+    const fromStart = id => useBase ? leg("base", id) : legFromPoint(start, id);
+    const toStart = id => useBase ? leg(id, "base") : legToPoint(id, start);
     const ids = stops.map(s => s.id);
+    const durById = new Map(stops.map(s => [s.id, s.dur ?? PLACE_BY_ID[s.id].dur]));
 
-    // nearest neighbour dari titik awal
+    const endTime = order => {
+      let t = parseTime(day.start);
+      let prev = null;
+      for (const id of order) {
+        const L = prev === null ? fromStart(id) : leg(prev, id);
+        t += driveMinutes(L.dur);
+        const p = PLACE_BY_ID[id];
+        const [open] = OPEN[p.id] || [0, 1440];
+        if (t < open) t = open;
+        t += durById.get(id) ?? p.dur;
+        prev = id;
+      }
+      if (day.returnToBase && prev) t += driveMinutes(toStart(prev).dur);
+      return t;
+    };
+
+    // Nearest neighbour dari titik awal hari itu.
     const remaining = ids.slice();
-    const order = [];
-    let cur = 0;
+    let order = [];
+    let prev = null;
     while (remaining.length) {
       let bestK = 0, bestD = Infinity;
       remaining.forEach((id, k) => {
-        const d = legByIndex(cur, idx(id));
+        const d = prev === null ? fromStart(id).dist : leg(prev, id).dist;
         if (d < bestD) { bestD = d; bestK = k; }
       });
       const id = remaining.splice(bestK, 1)[0];
       order.push(id);
-      cur = idx(id);
+      prev = id;
     }
 
-    // 2-opt dengan objektif waktu selesai (termasuk jam buka)
-    const durById = new Map(stops.map(s => [s.id, s.dur ?? PLACE_BY_ID[s.id].dur]));
-    const endTime = p => {
-      let t = parseTime(day.start);
-      for (let k = 1; k < p.length; k++) {
-        t += driveMinutes(legIdx(p[k - 1], p[k]).dur);
-        if (p[k] === 0) continue;
-        const pl = PLACES[p[k] - 1];
-        const [open] = OPEN[pl.id] || [0, 1440];
-        if (t < open) t = open;
-        t += durById.get(pl.id) ?? pl.dur;
-      }
-      return t;
-    };
-
-    let path = [0, ...order.map(idx), ...(day.returnToBase ? [0] : [])];
-    let best = endTime(path);
+    // 2-opt dengan objektif waktu selesai (termasuk jam buka).
+    let best = endTime(order);
     let improved = true, guard = 0;
     while (improved && guard++ < 50) {
       improved = false;
-      for (let i = 1; i < path.length - 2; i++) {
-        for (let k = i + 1; k < path.length - 1; k++) {
-          const cand = path.slice();
-          cand.splice(i, k - i + 1, ...path.slice(i, k + 1).reverse());
+      for (let i = 0; i < order.length - 1; i++) {
+        for (let k = i + 1; k < order.length; k++) {
+          const cand = order.slice();
+          cand.splice(i, k - i + 1, ...order.slice(i, k + 1).reverse());
           const t = endTime(cand);
           if (t < best - 0.5) {
-            path = cand;
+            order = cand;
             best = t;
             improved = true;
           }
@@ -1684,9 +1685,9 @@
       }
     }
 
-    const newIds = path.slice(1, day.returnToBase ? -1 : undefined).map(i => PLACES[i - 1].id);
+    const changed = order.join(",") !== ids.join(",");
     const rebuilt = [...leadingBreaks];
-    newIds.forEach(id => {
+    order.forEach(id => {
       const stop = stops.find(s => s.id === id);
       if (stop) rebuilt.push(stop);
       (breakAfter.get(id) || []).forEach(b => rebuilt.push(b));
@@ -1694,9 +1695,14 @@
     day.stops = rebuilt;
     persist();
     render();
-    toast("Urutan dioptimalkan dari titik awal.");
+    if (!changed) {
+      toast("Urutan sudah optimal; tidak ada perubahan.");
+    } else {
+      toast(useBase
+        ? "Urutan dioptimalkan dari titik awal."
+        : "Urutan dioptimalkan dengan titik awal khusus hari ini.");
+    }
   }
-
   function addPlace(id, dayIndex, opts = {}) {
     const p = PLACE_BY_ID[id];
     const day = state.days[dayIndex];
